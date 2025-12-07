@@ -6,6 +6,7 @@ requires-python = ">=3.11"
 dependencies = [
     "apscheduler>=3.11.1",
     "ccxt>=4.5.25",
+    "feedparser>=6.0.12",
     "google-genai>=1.53.0",
     "openai>=2.9.0",
     "pandas>=2.3.3",

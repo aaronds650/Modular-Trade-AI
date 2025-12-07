@@ -1,0 +1,59 @@
+Next development task:
+
+Expand the observation pipeline to provide ALL research inputs a human trader would normally use. This completes the AI’s “information diet.” Update MarketDataFetcher, indicators, and the LLM observation formatter so each agent receives the full dataset every cycle.
+
+Add the following components:
+
+1. Coingecko Market Structure Data
+   - BTC dominance
+   - total crypto market cap
+   - 24h market volume
+   - top gainers/losers (optional but preferred)
+   - asset-specific liquidity and volume trends
+
+2. On-chain Proxy Metrics (via Coingecko or other free endpoints)
+   - large holder concentration
+   - exchange inflow/outflow estimates
+   - active address trend
+   - whale activity proxy (e.g., volume spikes + holder metrics)
+
+3. News + Sentiment (RSS + LLM summarization)
+   - Fetch the latest 4–8 headlines from Coindesk, Cointelegraph, and The Block
+   - Summarize into a short paragraph using a small LLM
+   - Provide a sentiment score between -1 and +1
+
+4. Social Momentum (Twitter/X)
+   - Fetch trending crypto tickers/hashtags
+   - Compute keyword frequency
+   - Generate a short LLM summary of social sentiment
+   - Add a sentiment_score_social value (-1 to +1)
+
+5. Expanded Candle History
+   - Increase per-symbol candle history to at least 150 candles (5m or 15m)
+
+6. Advanced Order Flow Data from Kraken
+   - order book depth snapshot (top 10 bids/asks)
+   - bid/ask imbalance metric
+   - 1h and 24h volume change
+
+7. Full Ichimoku Indicator Suite
+   - Tenkan-sen
+   - Kijun-sen
+   - Senkou Span A
+   - Senkou Span B
+   - Chikou Span
+   - Cloud state (bullish, bearish, twist)
+
+8. Update Observation JSON
+   Add new sections for:
+   - market_structure
+   - on_chain
+   - news_sentiment
+   - social_sentiment
+   - order_flow
+   - expanded_indicators
+
+9. Update the LLM Input Formatter
+   Ensure each agent receives this complete dataset in a clean, readable format every cycle.
+
+Do NOT modify strategy prompts. Only expand and enrich the observation pipeline so the agents have access to all data a human trader would use.
