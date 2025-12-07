@@ -19,7 +19,7 @@ AGENTS = {
         'api_key_env': 'XAI_API_KEY',
         'kraken_api_key_env': 'KRAKEN_API_KEY_GROK',
         'kraken_api_secret_env': 'KRAKEN_API_SECRET_GROK',
-        'prompt_file': 'prompts/grok_strategy.txt'
+        'prompt_file': 'prompts/strategy_comprehensive_grok.txt'
     },
     'chatgpt': {
         'name': 'ChatGPT',
@@ -27,7 +27,7 @@ AGENTS = {
         'api_key_env': 'OPENAI_API_KEY',
         'kraken_api_key_env': 'KRAKEN_API_KEY_CHATGPT',
         'kraken_api_secret_env': 'KRAKEN_API_SECRET_CHATGPT',
-        'prompt_file': 'prompts/chatgpt_strategy.txt'
+        'prompt_file': 'prompts/strategy_comprehensive_chatgpt.txt'
     },
     'gemini': {
         'name': 'Gemini',
@@ -35,7 +35,7 @@ AGENTS = {
         'api_key_env': 'GEMINI_API_KEY',
         'kraken_api_key_env': 'KRAKEN_API_KEY_GEMINI',
         'kraken_api_secret_env': 'KRAKEN_API_SECRET_GEMINI',
-        'prompt_file': 'prompts/gemini_strategy.txt'
+        'prompt_file': 'prompts/strategy_comprehensive_gemini.txt'
     }
 }
 
