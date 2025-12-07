@@ -6,3 +6,26 @@ integrations = ["python_gemini:1.0.0", "python_xai:1.0.0", "python_openai:1.0.0"
 [nix]
 channel = "stable-25_05"
 packages = ["glibcLocales", "libxcrypt"]
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "AI Trading Engine"
+
+[[workflows.workflow]]
+name = "AI Trading Engine"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "python main.py"
+
+[workflows.workflow.metadata]
+outputType = "console"

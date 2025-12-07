@@ -1,0 +1,86 @@
+# AI Trading Engine
+
+## Overview
+A modular Python backend system for autonomous cryptocurrency trading using multiple LLM agents (Grok, ChatGPT, Gemini) with Kraken API integration.
+
+## Project Structure
+```
+/agents           - Trading agent implementations
+  grok_agent.py   - Grok-powered trading agent
+  chatgpt_agent.py - ChatGPT-powered trading agent  
+  gemini_agent.py - Gemini-powered trading agent
+/core             - Core trading functionality
+  market_data.py  - Kraken API layer for market data
+  indicators.py   - Technical indicators (SMA, RSI, MACD)
+  validator.py    - Trade validation and risk rules
+  executor.py     - Trade execution via Kraken
+  scheduler.py    - APScheduler for 10-min cycles
+/models           - LLM API wrappers
+  openai_api.py   - OpenAI GPT wrapper
+  gemini_api.py   - Google Gemini wrapper
+  grok_api.py     - xAI Grok wrapper
+/database         - Database models and connections
+  models.py       - SQLAlchemy models
+  db.py           - Database session management
+/prompts          - Strategy prompt files (user-defined)
+  grok_strategy.txt
+  chatgpt_strategy.txt
+  gemini_strategy.txt
+config.py         - Configuration settings
+main.py           - Application entry point
+```
+
+## Configuration
+
+### Trading Symbols
+- BTC/USDT, ETH/USDT, SOL/USDT
+
+### Risk Parameters
+- Max 10% of account value per trade
+- One position per symbol at a time
+- Stop-loss required for buy/sell orders
+- No shorting allowed
+
+### Scheduling
+- Runs every 10 minutes
+- Executes immediately on startup
+
+## Required Environment Variables
+
+### Kraken API Keys (per agent)
+- KRAKEN_API_KEY_GROK, KRAKEN_API_SECRET_GROK
+- KRAKEN_API_KEY_CHATGPT, KRAKEN_API_SECRET_CHATGPT
+- KRAKEN_API_KEY_GEMINI, KRAKEN_API_SECRET_GEMINI
+
+### LLM API Keys
+- OPENAI_API_KEY
+- GEMINI_API_KEY
+- XAI_API_KEY
+
+## Database Tables
+- observations - Market data snapshots
+- decisions - Agent trading decisions
+- executions - Trade execution records
+- balances - Account balance snapshots
+- errors - Error logs
+
+## Running the Application
+```bash
+python main.py
+```
+
+## Strategy Prompts
+Add your trading strategy prompts to the files in `/prompts/` directory. Each agent loads its prompt from its respective file at runtime.
+
+## LLM Response Format
+Agents expect JSON responses in this format:
+```json
+{
+  "action": "buy|sell|close|hold",
+  "symbol": "BTC/USDT",
+  "size": 0.05,
+  "order_type": "market",
+  "stop_loss": 50000.0,
+  "take_profit": 55000.0
+}
+```
