@@ -1,0 +1,150 @@
+We are building a simple, modular “AI Trading Engine” that allows multiple LLM agents (Grok, ChatGPT, Gemini) to autonomously trade crypto through Kraken using separate sub-accounts.
+
+This is Phase 1 only. Keep everything minimal, clean, and easy to extend later. No dashboards, no simulation engine, and no complex data sources. The only goal for this project is to create a stable backend system that allows LLMs to trade safely and autonomously.
+
+====================================================
+PROJECT GOAL (PHASE 1)
+====================================================
+Build a Python backend system (no UI) that can:
+
+1. Connect to my Kraken account using API keys.
+2. Support multiple sub-accounts:
+   - One dedicated to Grok
+   - One dedicated to ChatGPT
+   - One dedicated to Gemini
+3. Run each agent on a timed loop (every 10 minutes).
+4. Fetch market data for a few tradable symbols
+   (Start with: BTC/USDT, ETH/USDT, SOL/USDT).
+5. Compute a minimal observation JSON containing:
+   • Latest price
+   • Last 50 candles (5-minute interval)
+   • Basic technical indicators:
+       - SMA(50), SMA(200)
+       - RSI(14)
+       - MACD
+   • Balance for that sub-account
+   • Any open positions
+6. Send that observation JSON + a strategy prompt to the LLM agent.
+7. Receive a STRICT JSON trading decision from the LLM.
+8. Validate the decision (risk rules, symbol allowed, size limit, stop-loss).
+9. Execute the order through Kraken’s API.
+10. Log all activity for auditing and later dashboard use.
+
+NO dashboard.  
+NO strategy definitions here (we add those later).  
+Just the engine.
+
+====================================================
+SYSTEM COMPONENTS TO BUILD
+====================================================
+
+1. **Kraken API Layer**
+   - Fetch balances and open positions.
+   - Fetch OHLCV candles.
+   - Place market and limit orders.
+   - Use separate API keys (via Replit Secrets) for each agent.
+
+2. **Market Data Module**
+   - Retrieve price + last 50 candles.
+   - Compute technical indicators (SMA50, SMA200, RSI, MACD).
+   - Package everything into observation JSON.
+
+3. **Agent Framework**
+   - Each agent’s file handles:
+       • LLM API call (Grok, OpenAI, Gemini)
+       • Sending strategy prompt (supplied later)
+       • Sending observation JSON
+       • Parsing LLM response JSON
+
+4. **LLM Integration**
+   - Use Replit integrations for OpenAI and Gemini.
+   - Accept external xAI (Grok) key.
+   - LLM must return STRICT JSON:
+
+     {
+       "action": "buy|sell|close|hold",
+       "symbol": "BTC/USDT",
+       "size": 0.05,
+       "order_type": "market",
+       "stop_loss": float,
+       "take_profit": float
+     }
+
+5. **Validator**
+   - Check:
+       • Max 10% of account balance per trade
+       • Stop-loss present
+       • Symbol allowed
+       • Proper JSON formatting
+   - If invalid → log it and skip.
+
+6. **Trade Executor**
+   - Execute validated orders through Kraken’s API.
+   - Return fill details, updated balances.
+
+7. **Scheduler**
+   - Run each agent every 10 minutes.
+   - Independent cycles for Grok, ChatGPT, Gemini.
+
+8. **Logging**
+   - Store logs in SQLite or PostgreSQL.
+   - Log:
+       • Observation JSON
+       • Prompt sent to LLM
+       • LLM raw response
+       • Validation output
+       • Executed order details
+       • Updated account balance
+       • Errors
+
+====================================================
+REQUESTED PROJECT STRUCTURE
+====================================================
+
+/agents
+    grok_agent.py
+    chatgpt_agent.py
+    gemini_agent.py
+
+/core
+    market_data.py
+    indicators.py
+    validator.py
+    executor.py
+    scheduler.py
+
+/models
+    grok_api.py
+    openai_api.py
+    gemini_api.py
+
+/database
+    db.py
+    models.py
+
+config.py
+main.py
+
+====================================================
+IMPORTANT CONSTRAINTS
+====================================================
+• Keep everything as simple as possible.
+• Do NOT include strategy details here — strategy prompts will be added later.
+• Do NOT add advanced indicators, news, on-chain data, or multiple symbols yet.
+• Focus on a stable loop: fetch → decide → validate → execute → log.
+• Make the system easy to expand later.
+
+====================================================
+DELIVERABLE
+====================================================
+A working backend system that:
+
+• Fetches market data
+• Runs three agents on timers
+• Calls their LLMs with observations
+• Receives JSON decisions
+• Validates decisions
+• Executes trades through Kraken’s API
+• Logs everything
+
+This completes Phase 1.

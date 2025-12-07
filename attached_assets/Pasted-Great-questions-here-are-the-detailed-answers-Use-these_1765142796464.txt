@@ -1,0 +1,159 @@
+Great questions — here are the detailed answers. Use these specifications moving forward.
+
+====================================================
+ARCHITECTURE & PROCESS MANAGEMENT
+====================================================
+1. Single vs. Multiple Processes:
+   • Use ONE long-running Python process.
+   • The scheduler will manage all three agents.
+   • No need for separate OS processes.
+
+2. Concurrency:
+   • Agents run independently.
+   • No locking needed — each uses its own sub-account.
+   • They can place trades simultaneously since accounts are isolated.
+
+====================================================
+KRAKEN API INTEGRATION
+====================================================
+3. Sub-Accounts:
+   • I will be using REAL Kraken sub-accounts.
+   • Each agent will have its OWN API key + secret.
+   • Structure like:
+       KRAKEN_API_KEY_GROK
+       KRAKEN_API_KEY_CHATGPT
+       KRAKEN_API_KEY_GEMINI
+
+4. API Rate Limits:
+   • Yes, implement basic rate limiting / throttling for safety.
+
+5. Order Types:
+   • For MVP:
+       → Support ONLY MARKET ORDERS.
+   • Limit orders can be added later.
+   • The LLM should always output order_type="market" for now.
+
+====================================================
+LLM HANDLING & AGENT BEHAVIOR
+====================================================
+6. Strategy Prompts:
+   • Do NOT create placeholder prompts.
+   • Leave strategy prompts EMPTY for now.
+   • The system must allow me to easily insert the real prompts later.
+
+7. Malformed JSON Handling:
+   If LLM returns invalid JSON:
+      • Log it.
+      • Skip the cycle.
+      • DO NOT retry.
+      • Default action = "hold".
+
+8. Conversation Context:
+   • Each cycle must be STATELESS.
+   • Do NOT maintain conversation history.
+   • Only the current observation is provided.
+
+9. Model Choices:
+   • ChatGPT: use gpt-4o.
+   • Gemini: use gemini-1.5-pro.
+   • Grok: use grok-beta.
+
+====================================================
+MARKET DATA & OBSERVATIONS
+====================================================
+10. Candle Interval:
+    • Fixed at 5-minute candles.
+    • Always fetch last 50 candles (not configurable for MVP).
+
+11. Balance Information:
+    Include:
+       • USDT balance
+       • Balances for BTC, ETH, SOL (or whichever symbols we include)
+       • Total account value in USDT (sum of balances converted at market price)
+
+12. Open Positions Format:
+    Represent each open position as:
+    {
+      "symbol": "BTC/USDT",
+      "size": float,
+      "entry_price": float,
+      "current_price": float,
+      "unrealized_pnl": float
+    }
+
+====================================================
+VALIDATION & RISK RULES
+====================================================
+13. Stop-Loss Requirements:
+    • Required ONLY for buy/sell actions.
+    • Not required for close/hold.
+    • Must be a valid price below/above entry.
+
+14. Position Sizing:
+    • Max 10% of TOTAL ACCOUNT VALUE per trade.
+    • Validation must ensure total exposure stays below 10%.
+    • Do NOT allow adding to a position. One position per symbol at a time.
+
+15. Symbol Validation:
+    • Reject trades for symbols not in:
+        BTC/USDT, ETH/USDT, SOL/USDT (MVP)
+    • Log the invalid attempt.
+
+16. Conflicting Orders:
+    • If agent already holds a position:
+         - If action is BUY on same symbol → reject.
+         - If SELL and position is long → interpret as CLOSE.
+         - No shorting allowed in MVP.
+
+====================================================
+LOGGING & DATABASE
+====================================================
+17. Log Retention:
+    • Keep all logs indefinitely.
+
+18. Database Schema:
+    • Normalize where appropriate.
+    • Minimum tables:
+        - observations
+        - decisions
+        - executions
+        - balances
+        - errors
+
+19. Error Alerting:
+    • Print errors to console AND log in database.
+
+====================================================
+SCHEDULING & EXECUTION
+====================================================
+20. Startup Behavior:
+    • Execute immediately on startup.
+    • Then run every 10 minutes.
+
+21. Long Execution Handling:
+    • If an agent takes longer than 10 minutes, SKIP the next cycle.
+    • Do not queue cycles.
+
+====================================================
+FILE STRUCTURE & CONFIG
+====================================================
+22. Directory Structure:
+    • Use the exact structure previously outlined.
+    • Add __init__.py where needed for imports.
+
+23. Configuration Management:
+    Use config.py for:
+       • Trading symbols list
+       • Risk parameters
+       • Scheduler interval
+       • Any agent-specific constants
+
+24. Strategy Prompt Storage:
+    • Store strategy prompts in separate .txt files under /prompts
+    • Example:
+         /prompts/grok_comprehensive.txt
+    • Agent code should load prompts from these files at runtime.
+
+====================================================
+Proceed with this architecture. Do not build until I say GO.
+====================================================
