@@ -16,6 +16,10 @@ class TradingScheduler:
         self.is_running = False
         self._lock = threading.Lock()
     
+    @property
+    def agent_count(self) -> int:
+        return len(self.agents)
+    
     def _check_agent_requirements(self, agent_key: str) -> tuple:
         agent_config = config.AGENTS[agent_key]
         missing = []
