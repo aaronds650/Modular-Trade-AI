@@ -7,6 +7,7 @@ import config
 from models.openai_api import OpenAIWrapper
 from core.market_data import MarketDataFetcher
 from core.indicators import TechnicalIndicators
+from core.observation_builder import ObservationBuilder
 from core.validator import TradeValidator
 from core.executor import TradeExecutor
 from database import get_session, Observation, Decision, Error
@@ -27,6 +28,7 @@ class ChatGPTAgent:
             self.config['kraken_api_key_env'],
             self.config['kraken_api_secret_env']
         )
+        self.observation_builder = ObservationBuilder(self.market_data)
     
     def _load_strategy_prompt(self) -> str:
         prompt_file = self.config['prompt_file']
@@ -138,50 +140,39 @@ Rules:
             }
     
     def _gather_observation(self) -> Dict[str, Any]:
-        observation = {
-            'timestamp': datetime.utcnow().isoformat(),
-            'symbols': {},
-            'balance': self.market_data.fetch_balance(),
-            'total_account_value': self.market_data.calculate_total_account_value(),
-            'open_positions': self.market_data.fetch_open_positions()
-        }
+        complete_observation = self.observation_builder.build_complete_observation()
         
-        for symbol in config.TRADING_SYMBOLS:
-            candles = self.market_data.fetch_candles(symbol)
-            indicators = TechnicalIndicators.calculate_all(candles)
-            ticker = self.market_data.fetch_ticker(symbol)
-            
-            observation['symbols'][symbol] = {
-                'candles': candles[-10:] if candles else [],
-                'indicators': indicators,
-                'current_price': ticker.get('last') if ticker else None
-            }
+        complete_observation['balance'] = self.market_data.fetch_balance()
+        complete_observation['total_account_value'] = self.market_data.calculate_total_account_value()
+        complete_observation['open_positions'] = self.market_data.fetch_open_positions()
         
-        return observation
+        for symbol, data in complete_observation.get('symbols', {}).items():
+            ticker = data.get('ticker', {})
+            data['current_price'] = ticker.get('last') if ticker else None
+        
+        return complete_observation
     
     def _format_observation(self, observation: Dict) -> str:
         lines = []
-        lines.append(f"Timestamp: {observation['timestamp']}")
-        lines.append(f"\nTotal Account Value: ${observation['total_account_value']:.2f}")
+        lines.append(f"Total Account Value: ${observation.get('total_account_value', 0):.2f}")
         
-        balance = observation['balance']
+        balance = observation.get('balance', {})
         lines.append("\nBalances:")
         for currency in ['USDT', 'BTC', 'ETH', 'SOL']:
-            total = balance['total'].get(currency, 0)
+            total = balance.get('total', {}).get(currency, 0)
             if total > 0 or currency == 'USDT':
                 lines.append(f"  {currency}: {total}")
         
-        if observation['open_positions']:
+        if observation.get('open_positions'):
             lines.append("\nOpen Positions:")
             for pos in observation['open_positions']:
                 lines.append(f"  {pos['symbol']}: size={pos['size']}, current_price={pos['current_price']}")
         else:
             lines.append("\nOpen Positions: None")
         
-        for symbol, data in observation['symbols'].items():
-            lines.append(f"\n{symbol}:")
-            lines.append(f"  Current Price: {data['current_price']}")
-            lines.append(TechnicalIndicators.format_for_prompt(data['indicators']))
+        for symbol in config.TRADING_SYMBOLS:
+            formatted = self.observation_builder.format_for_llm(observation, symbol)
+            lines.append(formatted)
         
         return "\n".join(lines)
     

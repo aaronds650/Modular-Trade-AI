@@ -4,7 +4,7 @@ from typing import List
 TRADING_SYMBOLS: List[str] = ['BTC/USDT', 'ETH/USDT', 'SOL/USDT']
 
 CANDLE_TIMEFRAME: str = '5m'
-CANDLE_LIMIT: int = 50
+CANDLE_LIMIT: int = 150
 
 MAX_POSITION_PERCENT: float = 0.10
 ALLOW_SHORTING: bool = False

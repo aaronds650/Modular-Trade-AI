@@ -128,3 +128,119 @@ class MarketDataFetcher:
         except Exception as e:
             print(f"Error calculating total account value: {e}")
             return 0.0
+    
+    def fetch_order_book(self, symbol: str, limit: int = 10) -> Dict[str, Any]:
+        try:
+            self._rate_limit()
+            order_book = self.exchange.fetch_order_book(symbol, limit)
+            
+            bids = order_book.get('bids', [])[:limit]
+            asks = order_book.get('asks', [])[:limit]
+            
+            total_bid_volume = sum(bid[1] for bid in bids) if bids else 0
+            total_ask_volume = sum(ask[1] for ask in asks) if asks else 0
+            
+            bid_ask_imbalance = 0.0
+            if total_bid_volume + total_ask_volume > 0:
+                bid_ask_imbalance = (total_bid_volume - total_ask_volume) / (total_bid_volume + total_ask_volume)
+            
+            best_bid = bids[0][0] if bids else None
+            best_ask = asks[0][0] if asks else None
+            spread = None
+            spread_percent = None
+            if best_bid and best_ask:
+                spread = best_ask - best_bid
+                spread_percent = (spread / best_ask) * 100
+            
+            bid_depth = []
+            for price, volume in bids:
+                bid_depth.append({'price': price, 'volume': volume})
+            
+            ask_depth = []
+            for price, volume in asks:
+                ask_depth.append({'price': price, 'volume': volume})
+            
+            return {
+                'symbol': symbol,
+                'best_bid': best_bid,
+                'best_ask': best_ask,
+                'spread': spread,
+                'spread_percent': spread_percent,
+                'bid_ask_imbalance': bid_ask_imbalance,
+                'total_bid_volume': total_bid_volume,
+                'total_ask_volume': total_ask_volume,
+                'bid_depth': bid_depth,
+                'ask_depth': ask_depth
+            }
+        except Exception as e:
+            print(f"Error fetching order book for {symbol}: {e}")
+            return {
+                'symbol': symbol,
+                'best_bid': None,
+                'best_ask': None,
+                'spread': None,
+                'spread_percent': None,
+                'bid_ask_imbalance': 0.0,
+                'total_bid_volume': 0,
+                'total_ask_volume': 0,
+                'bid_depth': [],
+                'ask_depth': []
+            }
+    
+    def fetch_recent_trades(self, symbol: str, limit: int = 50) -> Dict[str, Any]:
+        try:
+            self._rate_limit()
+            trades = self.exchange.fetch_trades(symbol, limit=limit)
+            
+            buy_volume = 0.0
+            sell_volume = 0.0
+            buy_count = 0
+            sell_count = 0
+            
+            for trade in trades:
+                if trade.get('side') == 'buy':
+                    buy_volume += trade.get('amount', 0)
+                    buy_count += 1
+                else:
+                    sell_volume += trade.get('amount', 0)
+                    sell_count += 1
+            
+            total_volume = buy_volume + sell_volume
+            buy_sell_ratio = buy_volume / sell_volume if sell_volume > 0 else float('inf') if buy_volume > 0 else 1.0
+            
+            avg_trade_size = total_volume / len(trades) if trades else 0
+            
+            large_trades = [t for t in trades if t.get('amount', 0) > avg_trade_size * 2]
+            large_buy_volume = sum(t.get('amount', 0) for t in large_trades if t.get('side') == 'buy')
+            large_sell_volume = sum(t.get('amount', 0) for t in large_trades if t.get('side') == 'sell')
+            
+            return {
+                'symbol': symbol,
+                'total_trades': len(trades),
+                'buy_count': buy_count,
+                'sell_count': sell_count,
+                'buy_volume': buy_volume,
+                'sell_volume': sell_volume,
+                'total_volume': total_volume,
+                'buy_sell_ratio': buy_sell_ratio,
+                'avg_trade_size': avg_trade_size,
+                'large_trade_count': len(large_trades),
+                'large_buy_volume': large_buy_volume,
+                'large_sell_volume': large_sell_volume
+            }
+        except Exception as e:
+            print(f"Error fetching recent trades for {symbol}: {e}")
+            return {
+                'symbol': symbol,
+                'total_trades': 0,
+                'buy_count': 0,
+                'sell_count': 0,
+                'buy_volume': 0,
+                'sell_volume': 0,
+                'total_volume': 0,
+                'buy_sell_ratio': 1.0,
+                'avg_trade_size': 0,
+                'large_trade_count': 0,
+                'large_buy_volume': 0,
+                'large_sell_volume': 0
+            }
