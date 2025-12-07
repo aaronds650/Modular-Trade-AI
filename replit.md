@@ -81,6 +81,12 @@ Agents expect JSON responses in this format:
   "size": 0.05,
   "order_type": "market",
   "stop_loss": 50000.0,
-  "take_profit": 55000.0
+  "take_profit": 55000.0,
+  "rationale": "brief explanation of why this action was chosen"
 }
 ```
+
+The `rationale` field is required and stored in the database for audit purposes. If missing from LLM output, it defaults to "No rationale provided" and an error is logged.
+
+## Symbol Configuration
+Trading symbols are defined in `config.py` under `TRADING_SYMBOLS`. Agents dynamically read this list, so adding new symbols there will automatically make them available to all agents and validators.

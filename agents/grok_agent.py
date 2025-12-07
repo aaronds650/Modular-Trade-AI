@@ -42,24 +42,27 @@ class GrokAgent:
         return self._get_default_prompt()
     
     def _get_default_prompt(self) -> str:
-        return """You are a cryptocurrency trading agent. Analyze the market data and make trading decisions.
+        symbols_list = ', '.join(config.TRADING_SYMBOLS)
+        return f"""You are a cryptocurrency trading agent. Analyze the market data and make trading decisions.
 
 Respond ONLY with valid JSON in this exact format:
-{
+{{
     "action": "buy|sell|close|hold",
     "symbol": "BTC/USDT",
     "size": 0.05,
     "order_type": "market",
     "stop_loss": 50000.0,
-    "take_profit": 55000.0
-}
+    "take_profit": 55000.0,
+    "rationale": "brief explanation of why this action was chosen"
+}}
 
 Rules:
 - action must be one of: buy, sell, close, hold
-- symbol must be one of: BTC/USDT, ETH/USDT, SOL/USDT
+- symbol must be one of: {symbols_list}
 - size is the amount to trade (required for buy)
 - stop_loss is required for buy/sell orders
-- For hold, just return {"action": "hold", "symbol": null, "size": null, "order_type": null, "stop_loss": null, "take_profit": null}
+- Always include a 'rationale' field in your JSON response with a human-readable explanation of your reasoning.
+- For hold, return {{"action": "hold", "symbol": null, "size": null, "order_type": null, "stop_loss": null, "take_profit": null, "rationale": "reason for holding"}}
 """
     
     def run_cycle(self) -> Dict[str, Any]:
@@ -77,8 +80,12 @@ Rules:
             
             if decision is None:
                 print(f"[{self.name.upper()}] LLM returned invalid response, defaulting to hold")
-                decision = {'action': 'hold'}
+                decision = {'action': 'hold', 'rationale': 'No rationale provided'}
                 self._log_error("LLM returned None or invalid JSON", {"observation_id": observation_id})
+            
+            if 'rationale' not in decision or not decision.get('rationale'):
+                self._log_error("LLM response missing rationale field", {"observation_id": observation_id, "decision": decision})
+                decision['rationale'] = 'No rationale provided'
             
             total_value = observation.get('total_account_value', 0)
             positions = observation.get('open_positions', [])
@@ -212,6 +219,7 @@ Rules:
                     order_type=decision.get('order_type'),
                     stop_loss=decision.get('stop_loss'),
                     take_profit=decision.get('take_profit'),
+                    rationale=decision.get('rationale'),
                     raw_response=json.dumps(decision),
                     is_valid=1 if is_valid else 0,
                     validation_errors=json.dumps(errors) if errors else None

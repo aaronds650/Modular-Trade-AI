@@ -1,0 +1,51 @@
+Before we move forward, I need you to make three specific fixes to the existing codebase. Do NOT restructure anything else.
+
+========================================
+FIX #1 — Add “rationale” to the JSON schema
+========================================
+All agents (Grok, ChatGPT, Gemini) must output a "rationale" field explaining the reasoning behind each action.
+
+Modify the default JSON schema in each agent’s prompt to:
+
+{
+    "action": "buy|sell|close|hold",
+    "symbol": "BTC/USDT",
+    "size": 0.05,
+    "order_type": "market",
+    "stop_loss": 50000.0,
+    "take_profit": 55000.0,
+    "rationale": "brief explanation of why this action was chosen"
+}
+
+Also update:
+• TradeValidator so it ignores or passes through the rationale field
+• _log_decision() so it stores rationale in the Decision table under a new column "rationale"
+• Decision DB model: add a new JSON/Text field for rationale
+
+========================================
+FIX #2 — Ensure agents always include rationale in their LLM output
+========================================
+Update the system prompts in the default prompt (and any prompt-loader logic) to explicitly require:
+
+"Always include a 'rationale' field in your JSON response with a human-readable explanation of your reasoning."
+
+If the LLM output is missing rationale:
+• Log an error
+• Default rationale to: "No rationale provided"
+
+========================================
+FIX #3 — Expand allowed symbols to all items in config.TRADING_SYMBOLS
+========================================
+Right now the agents only allow:
+BTC/USDT, ETH/USDT, SOL/USDT
+
+Instead:
+• Modify default prompts so symbol list is dynamic and generated from config.TRADING_SYMBOLS
+• Modify validators to accept any symbol that appears in config.TRADING_SYMBOLS
+• Modify the “symbol must be one of” rule in the agent prompt generator
+
+This ensures the agents are not artificially limited and can use the full trading universe.
+
+========================================
+
+Make ONLY the changes above. After completing them, tell me “Fixes applied” and list exactly which files were modified.

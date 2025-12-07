@@ -35,6 +35,7 @@ class Decision(Base):
     order_type = Column(String(20), nullable=True)
     stop_loss = Column(Float, nullable=True)
     take_profit = Column(Float, nullable=True)
+    rationale = Column(Text, nullable=True)
     raw_response = Column(Text, nullable=True)
     is_valid = Column(Integer, default=1)
     validation_errors = Column(Text, nullable=True)
