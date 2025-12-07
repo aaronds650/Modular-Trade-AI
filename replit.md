@@ -10,8 +10,12 @@ A modular Python backend system for autonomous cryptocurrency trading using mult
   chatgpt_agent.py - ChatGPT-powered trading agent  
   gemini_agent.py - Gemini-powered trading agent
 /core             - Core trading functionality
-  market_data.py  - Kraken API layer for market data
-  indicators.py   - Technical indicators (SMA, RSI, MACD)
+  market_data.py  - Kraken API layer for market data + order flow
+  indicators.py   - Technical indicators (SMA, RSI, MACD, Bollinger, ATR, Ichimoku)
+  observation_builder.py - Combines all data sources into LLM-ready format
+  coingecko.py    - CoinGecko API for market structure + on-chain metrics
+  news_sentiment.py - RSS news fetching with LLM sentiment analysis
+  social_sentiment.py - Reddit + Fear & Greed index sentiment
   validator.py    - Trade validation and risk rules
   executor.py     - Trade execution via Kraken
   scheduler.py    - APScheduler for 10-min cycles
@@ -44,6 +48,15 @@ main.py           - Application entry point
 ### Scheduling
 - Runs every 10 minutes
 - Executes immediately on startup
+
+### Observation Data Sources
+- **Market Structure**: BTC dominance, total market cap, top gainers/losers (CoinGecko)
+- **On-Chain Metrics**: Price changes, ATH data, market cap rank
+- **News Sentiment**: CoinDesk, CoinTelegraph, The Block RSS with LLM summarization
+- **Social Sentiment**: Reddit hot posts, Fear & Greed index
+- **Order Flow**: Order book depth, bid/ask imbalance, recent trades analysis
+- **Technical Indicators**: SMA, EMA, RSI, MACD, Bollinger Bands, ATR, full Ichimoku
+- **Price History**: 150 candles per symbol (5-minute timeframe)
 
 ## Required Environment Variables
 
