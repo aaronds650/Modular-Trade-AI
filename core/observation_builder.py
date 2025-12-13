@@ -136,34 +136,34 @@ class ObservationBuilder:
         
         sections.append("\n### MARKET STRUCTURE ###")
         market = observation.get('market_structure', {})
-        sections.append(f"BTC Dominance: {market.get('btc_dominance', 'N/A')}%")
-        sections.append(f"ETH Dominance: {market.get('eth_dominance', 'N/A')}%")
-        sections.append(f"Total Market Cap: ${market.get('total_market_cap', 0):,.0f}")
-        sections.append(f"24h Volume: ${market.get('total_volume_24h', 0):,.0f}")
-        sections.append(f"24h Market Cap Change: {market.get('market_cap_change_24h', 'N/A')}%")
+        sections.append(f"BTC Dominance: {market.get('btc_dominance') or 'N/A'}%")
+        sections.append(f"ETH Dominance: {market.get('eth_dominance') or 'N/A'}%")
+        sections.append(f"Total Market Cap: ${(market.get('total_market_cap') or 0):,.0f}")
+        sections.append(f"24h Volume: ${(market.get('total_volume_24h') or 0):,.0f}")
+        sections.append(f"24h Market Cap Change: {market.get('market_cap_change_24h') or 'N/A'}%")
         
-        gainers = market.get('top_gainers', [])
+        gainers = market.get('top_gainers') or []
         if gainers:
             sections.append("\nTop Gainers:")
             for g in gainers[:3]:
-                sections.append(f"  - {g.get('symbol', 'N/A')}: +{g.get('change_24h', 0):.2f}%")
+                sections.append(f"  - {g.get('symbol', 'N/A')}: +{(g.get('change_24h') or 0):.2f}%")
         
-        losers = market.get('top_losers', [])
+        losers = market.get('top_losers') or []
         if losers:
             sections.append("Top Losers:")
             for l in losers[:3]:
-                sections.append(f"  - {l.get('symbol', 'N/A')}: {l.get('change_24h', 0):.2f}%")
+                sections.append(f"  - {l.get('symbol', 'N/A')}: {(l.get('change_24h') or 0):.2f}%")
         
         sections.append("\n### ON-CHAIN METRICS ###")
-        on_chain = observation.get('on_chain_metrics', {})
+        on_chain = observation.get('on_chain_metrics') or {}
         for coin, metrics in on_chain.items():
             if metrics:
                 sections.append(f"\n{coin.upper()}:")
-                sections.append(f"  Market Cap Rank: #{metrics.get('market_cap_rank', 'N/A')}")
-                sections.append(f"  24h High: ${metrics.get('high_24h', 0):,.2f}")
-                sections.append(f"  24h Low: ${metrics.get('low_24h', 0):,.2f}")
-                sections.append(f"  Price Change 24h: {metrics.get('price_change_24h_pct', 0):.2f}%")
-                sections.append(f"  ATH: ${metrics.get('ath', 0):,.2f} ({metrics.get('ath_change_pct', 0):.1f}% from ATH)")
+                sections.append(f"  Market Cap Rank: #{metrics.get('market_cap_rank') or 'N/A'}")
+                sections.append(f"  24h High: ${(metrics.get('high_24h') or 0):,.2f}")
+                sections.append(f"  24h Low: ${(metrics.get('low_24h') or 0):,.2f}")
+                sections.append(f"  Price Change 24h: {(metrics.get('price_change_24h_pct') or 0):.2f}%")
+                sections.append(f"  ATH: ${(metrics.get('ath') or 0):,.2f} ({(metrics.get('ath_change_pct') or 0):.1f}% from ATH)")
         
         sections.append("\n### NEWS SENTIMENT ###")
         news = observation.get('news_sentiment', {})
@@ -178,91 +178,87 @@ class ObservationBuilder:
                 sections.append(f"  - [{article.get('sentiment', 'neutral')}] {article.get('title', 'N/A')}")
         
         sections.append("\n### SOCIAL SENTIMENT ###")
-        social = observation.get('social_sentiment', {})
-        fg = social.get('fear_greed_index', {})
+        social = observation.get('social_sentiment') or {}
+        fg = social.get('fear_greed_index') or {}
         sections.append(f"Fear & Greed Index: {fg.get('value', 50)} ({fg.get('classification', 'neutral')})")
-        reddit = social.get('reddit', {})
+        reddit = social.get('reddit') or {}
         for sub, data in reddit.items():
-            if data:
+            if data and isinstance(data, dict):
                 sections.append(f"\nr/{sub}:")
                 sections.append(f"  Sentiment: {data.get('overall_sentiment', 'neutral')}")
                 sections.append(f"  Bullish Posts: {data.get('bullish_count', 0)}")
                 sections.append(f"  Bearish Posts: {data.get('bearish_count', 0)}")
         
         sections.append(f"\n### {symbol} PRICE DATA ###")
-        ticker = symbol_data.get('ticker', {})
+        ticker = symbol_data.get('ticker') or {}
         if ticker:
-            sections.append(f"Current Price: ${ticker.get('last', 0):,.2f}")
-            sections.append(f"Best Bid: ${ticker.get('bid', 0):,.2f}")
-            sections.append(f"Best Ask: ${ticker.get('ask', 0):,.2f}")
-            sections.append(f"24h High: ${ticker.get('high', 0):,.2f}")
-            sections.append(f"24h Low: ${ticker.get('low', 0):,.2f}")
-            sections.append(f"24h Volume: {ticker.get('volume', 0):,.4f}")
+            sections.append(f"Current Price: ${(ticker.get('last') or 0):,.2f}")
+            sections.append(f"Best Bid: ${(ticker.get('bid') or 0):,.2f}")
+            sections.append(f"Best Ask: ${(ticker.get('ask') or 0):,.2f}")
+            sections.append(f"24h High: ${(ticker.get('high') or 0):,.2f}")
+            sections.append(f"24h Low: ${(ticker.get('low') or 0):,.2f}")
+            sections.append(f"24h Volume: {(ticker.get('volume') or 0):,.4f}")
         
         sections.append(f"\n### {symbol} TECHNICAL INDICATORS ###")
-        indicators = symbol_data.get('indicators', {})
+        indicators = symbol_data.get('indicators') or {}
         
-        if indicators.get('sma'):
-            sections.append("\nMoving Averages:")
-            sma = indicators['sma']
-            for period, value in sma.items():
-                if value is not None:
-                    sections.append(f"  SMA-{period}: ${value:,.2f}")
+        sections.append("\nMoving Averages:")
+        if indicators.get('sma_50') is not None:
+            sections.append(f"  SMA-50: ${indicators['sma_50']:,.2f}")
+        if indicators.get('sma_200') is not None:
+            sections.append(f"  SMA-200: ${indicators['sma_200']:,.2f}")
+        if indicators.get('ema_12') is not None:
+            sections.append(f"  EMA-12: ${indicators['ema_12']:,.2f}")
+        if indicators.get('ema_26') is not None:
+            sections.append(f"  EMA-26: ${indicators['ema_26']:,.2f}")
         
-        if indicators.get('ema'):
-            ema = indicators['ema']
-            for period, value in ema.items():
-                if value is not None:
-                    sections.append(f"  EMA-{period}: ${value:,.2f}")
+        if indicators.get('rsi_14') is not None:
+            sections.append(f"\nRSI(14): {indicators['rsi_14']:.2f}")
         
-        if indicators.get('rsi') is not None:
-            sections.append(f"\nRSI(14): {indicators['rsi']:.2f}")
-        
-        if indicators.get('macd'):
-            macd = indicators['macd']
+        if indicators.get('macd') is not None:
             sections.append(f"\nMACD:")
-            sections.append(f"  MACD Line: {macd.get('macd', 0):.4f}")
-            sections.append(f"  Signal Line: {macd.get('signal', 0):.4f}")
-            sections.append(f"  Histogram: {macd.get('histogram', 0):.4f}")
+            sections.append(f"  MACD Line: {(indicators.get('macd') or 0):.4f}")
+            sections.append(f"  Signal Line: {(indicators.get('macd_signal') or 0):.4f}")
+            sections.append(f"  Histogram: {(indicators.get('macd_histogram') or 0):.4f}")
         
-        if indicators.get('bollinger'):
-            bb = indicators['bollinger']
+        if indicators.get('bb_upper') is not None:
             sections.append(f"\nBollinger Bands:")
-            sections.append(f"  Upper: ${bb.get('upper', 0):,.2f}")
-            sections.append(f"  Middle: ${bb.get('middle', 0):,.2f}")
-            sections.append(f"  Lower: ${bb.get('lower', 0):,.2f}")
+            sections.append(f"  Upper: ${(indicators.get('bb_upper') or 0):,.2f}")
+            sections.append(f"  Middle: ${(indicators.get('bb_middle') or 0):,.2f}")
+            sections.append(f"  Lower: ${(indicators.get('bb_lower') or 0):,.2f}")
         
-        if indicators.get('atr') is not None:
-            sections.append(f"\nATR(14): ${indicators['atr']:,.2f}")
+        if indicators.get('atr_14') is not None:
+            sections.append(f"\nATR(14): ${indicators['atr_14']:,.2f}")
         
         if indicators.get('ichimoku'):
             ich = indicators['ichimoku']
             sections.append(f"\nIchimoku Cloud:")
-            sections.append(f"  Tenkan-sen: ${ich.get('tenkan', 0):,.2f}")
-            sections.append(f"  Kijun-sen: ${ich.get('kijun', 0):,.2f}")
-            sections.append(f"  Senkou Span A: ${ich.get('senkou_a', 0):,.2f}")
-            sections.append(f"  Senkou Span B: ${ich.get('senkou_b', 0):,.2f}")
-            sections.append(f"  Cloud State: {ich.get('cloud_state', 'N/A')}")
-            sections.append(f"  Price vs Cloud: {ich.get('price_vs_cloud', 'N/A')}")
+            sections.append(f"  Tenkan-sen: ${(ich.get('tenkan_sen') or 0):,.2f}")
+            sections.append(f"  Kijun-sen: ${(ich.get('kijun_sen') or 0):,.2f}")
+            sections.append(f"  Senkou Span A: ${(ich.get('senkou_span_a') or 0):,.2f}")
+            sections.append(f"  Senkou Span B: ${(ich.get('senkou_span_b') or 0):,.2f}")
+            sections.append(f"  Chikou Span: ${(ich.get('chikou_span') or 0):,.2f}")
+            sections.append(f"  Cloud State: {ich.get('cloud_state') or 'N/A'}")
+            sections.append(f"  TK Cross: {ich.get('tk_cross') or 'N/A'}")
         
         sections.append(f"\n### {symbol} ORDER FLOW ###")
-        order_flow = symbol_data.get('order_flow', {})
-        ob = order_flow.get('order_book', {})
+        order_flow = symbol_data.get('order_flow') or {}
+        ob = order_flow.get('order_book') or {}
         sections.append(f"\nOrder Book:")
-        sections.append(f"  Spread: ${ob.get('spread', 0):,.2f} ({ob.get('spread_percent', 0):.4f}%)")
-        sections.append(f"  Bid/Ask Imbalance: {ob.get('bid_ask_imbalance', 0):.4f}")
-        sections.append(f"  Total Bid Volume: {ob.get('total_bid_volume', 0):,.4f}")
-        sections.append(f"  Total Ask Volume: {ob.get('total_ask_volume', 0):,.4f}")
+        sections.append(f"  Spread: ${(ob.get('spread') or 0):,.2f} ({(ob.get('spread_percent') or 0):.4f}%)")
+        sections.append(f"  Bid/Ask Imbalance: {(ob.get('bid_ask_imbalance') or 0):.4f}")
+        sections.append(f"  Total Bid Volume: {(ob.get('total_bid_volume') or 0):,.4f}")
+        sections.append(f"  Total Ask Volume: {(ob.get('total_ask_volume') or 0):,.4f}")
         
-        trades = order_flow.get('recent_trades', {})
+        trades = order_flow.get('recent_trades') or {}
         sections.append(f"\nRecent Trades Analysis:")
-        sections.append(f"  Buy/Sell Ratio: {trades.get('buy_sell_ratio', 1):.4f}")
-        sections.append(f"  Buy Volume: {trades.get('buy_volume', 0):,.4f}")
-        sections.append(f"  Sell Volume: {trades.get('sell_volume', 0):,.4f}")
-        sections.append(f"  Avg Trade Size: {trades.get('avg_trade_size', 0):,.6f}")
-        sections.append(f"  Large Trades: {trades.get('large_trade_count', 0)}")
-        sections.append(f"  Large Buy Volume: {trades.get('large_buy_volume', 0):,.4f}")
-        sections.append(f"  Large Sell Volume: {trades.get('large_sell_volume', 0):,.4f}")
+        sections.append(f"  Buy/Sell Ratio: {(trades.get('buy_sell_ratio') or 1):.4f}")
+        sections.append(f"  Buy Volume: {(trades.get('buy_volume') or 0):,.4f}")
+        sections.append(f"  Sell Volume: {(trades.get('sell_volume') or 0):,.4f}")
+        sections.append(f"  Avg Trade Size: {(trades.get('avg_trade_size') or 0):,.6f}")
+        sections.append(f"  Large Trades: {trades.get('large_trade_count') or 0}")
+        sections.append(f"  Large Buy Volume: {(trades.get('large_buy_volume') or 0):,.4f}")
+        sections.append(f"  Large Sell Volume: {(trades.get('large_sell_volume') or 0):,.4f}")
         
         sections.append("\n" + "=" * 60)
         
