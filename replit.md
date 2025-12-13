@@ -1,7 +1,7 @@
 # AI Trading Engine
 
 ## Overview
-A modular Python backend system for autonomous cryptocurrency trading using multiple LLM agents (Grok, ChatGPT, Gemini) with Kraken API integration.
+A modular Python backend system for autonomous cryptocurrency trading using multiple LLM agents (Grok, ChatGPT, Gemini) with Kraken API integration. Features Arena Mode for paper trading competitions between AI agents.
 
 ## Project Structure
 ```
@@ -9,6 +9,10 @@ A modular Python backend system for autonomous cryptocurrency trading using mult
   grok_agent.py   - Grok-powered trading agent
   chatgpt_agent.py - ChatGPT-powered trading agent  
   gemini_agent.py - Gemini-powered trading agent
+/arena            - Arena Mode (Paper Trading Competition)
+  runner.py       - Main orchestrator for arena competition
+  paper_trading.py - Virtual trading engine with fees and position tracking
+  evaluator.py    - Performance metrics and leaderboard
 /core             - Core trading functionality
   market_data.py  - Kraken API layer for market data + order flow
   indicators.py   - Technical indicators (SMA, RSI, MACD, Bollinger, ATR, Ichimoku)
@@ -24,15 +28,40 @@ A modular Python backend system for autonomous cryptocurrency trading using mult
   gemini_api.py   - Google Gemini wrapper
   grok_api.py     - xAI Grok wrapper
 /database         - Database models and connections
-  models.py       - SQLAlchemy models
+  models.py       - SQLAlchemy models (includes Arena tables)
   db.py           - Database session management
 /prompts          - Strategy prompt files (user-defined)
-  grok_strategy.txt
-  chatgpt_strategy.txt
-  gemini_strategy.txt
+  strategy_comprehensive_*.txt - Full analysis strategies
+  strategy_pattern_*.txt - Pattern recognition strategies
+  strategy_ichimoku_grok.txt - Ichimoku-focused strategy
 config.py         - Configuration settings
 main.py           - Application entry point
 ```
+
+## Arena Mode (Default)
+Paper trading competition between 7 AI agents:
+- **Grok**: Comprehensive, Pattern, Ichimoku strategies (grok-3-mini)
+- **ChatGPT**: Comprehensive, Pattern strategies (gpt-4o)
+- **Gemini**: Comprehensive, Pattern strategies (gemini-2.0-flash)
+
+### Arena Settings
+- Starting Balance: $10,000 per agent
+- Trading Fee: 0.1%
+- Failure Threshold: 40% loss
+- Cycle Interval: 15 minutes
+
+### Performance Metrics
+- Total Return %
+- Max Drawdown %
+- Win Rate
+- Sharpe Ratio (after multiple cycles)
+- Risk-Adjusted Return
+
+### Arena Database Tables
+- arena_accounts - Virtual accounts for each agent
+- arena_positions - Open positions
+- arena_trades - Trade history with rationale
+- arena_snapshots - Performance snapshots for metrics
 
 ## Configuration
 
