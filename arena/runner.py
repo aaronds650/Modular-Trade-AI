@@ -1,0 +1,234 @@
+"""
+Arena Runner - Main orchestrator for the paper trading competition.
+"""
+import os
+from datetime import datetime
+from typing import Dict, Any, List, Optional
+from sqlalchemy.orm import Session
+
+from arena.paper_trading import PaperTradingEngine
+from arena.evaluator import PerformanceEvaluator
+from core.market_data import MarketDataFetcher
+from core.observation_builder import ObservationBuilder
+from core.validator import TradeValidator
+from models.grok_api import GrokWrapper
+from models.openai_api import OpenAIWrapper
+from models.gemini_api import GeminiWrapper
+from database.db import create_session
+from database.models import ArenaAccount
+import config
+
+
+ARENA_PROMPT_PREFIX = """You are competing in a multi-week trading arena against other AI agents.
+Your success is judged primarily on total percentage return, with penalties for large drawdowns.
+Trade actively but intelligently. Preserve capital. Avoid reckless bets.
+Your goal is to maximize risk-adjusted returns over the full evaluation period.
+Prioritize consistency over short-term gains.
+
+"""
+
+
+class ArenaRunner:
+    def __init__(self):
+        self.market_data = MarketDataFetcher('', '')
+        self.observation_builder = ObservationBuilder(self.market_data)
+        self.session = create_session()
+        self.paper_engine = PaperTradingEngine(self.session)
+        self.evaluator = PerformanceEvaluator(self.session)
+        self.agents = self._initialize_agents()
+    
+    def _initialize_agents(self) -> List[Dict[str, Any]]:
+        agents = []
+        
+        for agent_id, agent_config in config.ARENA_AGENTS.items():
+            api_key = os.getenv(agent_config['api_key_env'])
+            
+            if not api_key:
+                print(f"  [SKIP] {agent_id} - missing {agent_config['api_key_env']}")
+                continue
+            
+            prompt_file = agent_config['prompt_file']
+            if not os.path.exists(prompt_file):
+                print(f"  [SKIP] {agent_id} - missing prompt file: {prompt_file}")
+                continue
+            
+            with open(prompt_file, 'r') as f:
+                base_prompt = f.read()
+            
+            system_prompt = ARENA_PROMPT_PREFIX + base_prompt
+            
+            if agent_config['name'] == 'Grok':
+                llm = GrokWrapper(model=agent_config['model'])
+            elif agent_config['name'] == 'ChatGPT':
+                llm = OpenAIWrapper(model=agent_config['model'])
+            elif agent_config['name'] == 'Gemini':
+                llm = GeminiWrapper(model=agent_config['model'])
+            else:
+                print(f"  [SKIP] {agent_id} - unknown LLM type")
+                continue
+            
+            account = self.paper_engine.get_or_create_account(
+                agent_id=agent_id,
+                agent_name=agent_config['name'],
+                strategy_name=agent_config['strategy']
+            )
+            
+            agents.append({
+                'id': agent_id,
+                'name': agent_config['name'],
+                'strategy': agent_config['strategy'],
+                'llm': llm,
+                'system_prompt': system_prompt,
+                'account': account
+            })
+            
+            print(f"  [OK] {agent_id} initialized")
+        
+        return agents
+    
+    def run_trading_cycle(self):
+        print("\n" + "=" * 80)
+        print(f" ARENA TRADING CYCLE - {datetime.utcnow().isoformat()}")
+        print("=" * 80)
+        
+        if not self.agents:
+            print("No agents available. Check API keys and prompt files.")
+            return
+        
+        print("\nFetching market data...")
+        observation = self.observation_builder.build_complete_observation()
+        
+        current_prices = {}
+        for symbol in config.TRADING_SYMBOLS:
+            symbol_data = observation.get('symbols', {}).get(symbol, {})
+            ticker = symbol_data.get('ticker', {})
+            if ticker and ticker.get('last'):
+                current_prices[symbol] = ticker['last']
+        
+        print(f"Current prices: {', '.join(f'{s}: ${p:,.2f}' for s, p in current_prices.items())}")
+        
+        print("\nChecking stop-loss/take-profit triggers...")
+        for agent in self.agents:
+            self.paper_engine.check_stop_loss_take_profit(agent['account'], current_prices)
+        
+        print("\nProcessing agent decisions...")
+        for agent in self.agents:
+            self._process_agent(agent, observation, current_prices)
+        
+        print("\nUpdating performance snapshots...")
+        for agent in self.agents:
+            account = self.session.query(ArenaAccount).filter_by(agent_id=agent['id']).first()
+            if account:
+                metrics = self.evaluator.calculate_metrics(account, current_prices)
+                self.evaluator.save_snapshot(account, metrics)
+                self.paper_engine.check_failure_condition(account, current_prices)
+        
+        self.evaluator.print_leaderboard(current_prices)
+    
+    def _process_agent(self, agent: Dict[str, Any], observation: Dict[str, Any], current_prices: Dict[str, float]):
+        agent_id = agent['id']
+        account = self.session.query(ArenaAccount).filter_by(agent_id=agent_id).first()
+        
+        if not account:
+            return
+        
+        if account.is_failed:
+            print(f"\n[{agent_id}] FAILED - skipping")
+            return
+        
+        print(f"\n[{agent_id}]")
+        
+        summary = self.paper_engine.get_account_summary(account, current_prices)
+        
+        user_message = self._build_user_message(observation, summary, current_prices)
+        
+        try:
+            decision = agent['llm'].generate(agent['system_prompt'], user_message)
+            
+            if decision is None:
+                print(f"  Invalid LLM response - defaulting to hold")
+                decision = {'action': 'hold', 'rationale': 'Invalid LLM response'}
+            
+            rationale = decision.get('rationale', 'No rationale provided')
+            
+            print(f"  Decision: {decision.get('action', 'hold').upper()}", end="")
+            if decision.get('symbol'):
+                print(f" {decision.get('symbol')}", end="")
+            if decision.get('size'):
+                print(f" x{decision.get('size')}", end="")
+            print()
+            print(f"  Rationale: {rationale[:100]}..." if len(rationale) > 100 else f"  Rationale: {rationale}")
+            
+            total_value = summary['total_value']
+            positions = summary['positions']
+            validator = TradeValidator(total_value, positions, current_prices)
+            is_valid, errors, modified_decision = validator.validate(decision)
+            
+            if not is_valid:
+                print(f"  Validation failed: {', '.join(errors)}")
+                return
+            
+            success, msg, trade = self.paper_engine.execute_trade(
+                account, modified_decision, current_prices, rationale
+            )
+            
+            if success:
+                print(f"  Executed: {msg}")
+            else:
+                print(f"  Failed: {msg}")
+                
+        except Exception as e:
+            print(f"  Error: {str(e)}")
+    
+    def _build_user_message(self, observation: Dict[str, Any], account_summary: Dict[str, Any], current_prices: Dict[str, float]) -> str:
+        lines = []
+        
+        lines.append("=" * 60)
+        lines.append("ARENA TRADING - YOUR ACCOUNT STATUS")
+        lines.append("=" * 60)
+        lines.append(f"Starting Balance: ${account_summary['starting_balance']:,.2f}")
+        lines.append(f"Current Balance (Cash): ${account_summary['current_balance']:,.2f}")
+        lines.append(f"Positions Value: ${account_summary['positions_value']:,.2f}")
+        lines.append(f"Total Account Value: ${account_summary['total_value']:,.2f}")
+        lines.append(f"Total Return: {account_summary['total_return_pct']:+.2f}%")
+        
+        if account_summary['positions']:
+            lines.append("\nOpen Positions:")
+            for pos in account_summary['positions']:
+                lines.append(f"  {pos['symbol']}: {pos['size']:.6f} @ ${pos['entry_price']:,.2f}")
+                lines.append(f"    Current: ${pos['current_price']:,.2f} | PnL: ${pos['unrealized_pnl']:,.2f}")
+                if pos['stop_loss']:
+                    lines.append(f"    SL: ${pos['stop_loss']:,.2f} | TP: ${pos.get('take_profit', 'N/A')}")
+        else:
+            lines.append("\nOpen Positions: None")
+        
+        for symbol in config.TRADING_SYMBOLS:
+            formatted = self.observation_builder.format_for_llm(observation, symbol)
+            lines.append(formatted)
+        
+        lines.append("\n" + "=" * 60)
+        lines.append("Respond with your trading decision in JSON format.")
+        lines.append("=" * 60)
+        
+        return "\n".join(lines)
+    
+    def get_status(self) -> Dict[str, Any]:
+        current_prices = {}
+        for symbol in config.TRADING_SYMBOLS:
+            try:
+                ticker = self.market_data.fetch_ticker(symbol)
+                if ticker:
+                    current_prices[symbol] = ticker.get('last', 0)
+            except:
+                pass
+        
+        leaderboard = self.evaluator.get_leaderboard(current_prices)
+        winner = self.evaluator.get_winner(current_prices)
+        
+        return {
+            'timestamp': datetime.utcnow().isoformat(),
+            'total_agents': len(self.agents),
+            'leaderboard': leaderboard,
+            'current_leader': winner,
+            'prices': current_prices
+        }

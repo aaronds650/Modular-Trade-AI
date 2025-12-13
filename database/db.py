@@ -41,6 +41,11 @@ def get_session():
         session.close()
 
 
+def create_session() -> Session:
+    SessionLocal = get_session_factory()
+    return SessionLocal()
+
+
 def init_db():
     engine = get_engine()
     Base.metadata.create_all(bind=engine)

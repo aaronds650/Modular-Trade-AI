@@ -1,0 +1,124 @@
+Perfect. Below is a **single, clean master prompt** you can paste directly into **Replit** to implement **Arena Mode + Win Conditions**, **without touching UI yet**.
+
+---
+
+## 🔹 REPLIT MASTER PROMPT — ARENA MODE + WIN CONDITIONS
+
+**Title:** Enable Arena Mode (Paper Trading) with Explicit Win Conditions
+
+**Prompt:**
+
+> We are pivoting this project into **Arena Mode**, a paper-trading competition between multiple AI trading agents.
+>
+> ### GOAL
+>
+> Implement a **pure paper-trading arena** where each AI agent trades independently with virtual capital, and performance is tracked over time to determine a winner.
+>
+> ### CORE REQUIREMENTS
+>
+> **1. Arena / Paper Trading Mode**
+>
+> * Disable all live exchange execution.
+> * No Kraken, Binance, or other exchange keys required.
+> * Each agent must maintain:
+>
+>   * Virtual USDT balance
+>   * Virtual open positions
+>   * Realized & unrealized PnL
+> * Trades should update balances exactly as a real exchange would (fees, position sizing, exits).
+> * Arena mode should be the default execution mode.
+>
+> **2. Agent Separation**
+>
+> * Each agent instance (e.g., Grok-Comprehensive, Grok-Pattern, Grok-Ichimoku, ChatGPT-Comprehensive, etc.) must have:
+>
+>   * Its own virtual account
+>   * Its own trade history
+>   * Its own performance metrics
+> * Do NOT merge strategies into a single account.
+>
+> **3. Evaluation / Win Conditions**
+> Implement evaluation metrics that are computed continuously and stored in the database:
+>
+> **Primary Metric (Winner):**
+>
+> * Total % return over the evaluation period
+>
+> **Secondary Metrics (Tie-Breakers):**
+>
+> * Maximum drawdown
+> * Risk-adjusted return (Sharpe or return ÷ drawdown)
+> * Number of profitable trades
+>
+> **Failure Condition:**
+>
+> * If an agent loses more than a configurable % of starting capital (e.g. 40–50%), flag it as “failed” but continue tracking.
+>
+> **4. Agent Awareness (IMPORTANT)**
+> Update the **system prompt** for all agents so they explicitly know:
+>
+> * They are competing in a multi-agent arena
+> * Their goal is to **maximize risk-adjusted returns over the full evaluation period**
+> * They should prioritize consistency and capital preservation, not short-term gambling
+>
+> Example language to embed in agent prompts:
+>
+> > “You are competing in a multi-week trading arena against other AI agents. Your success is judged primarily on total percentage return, with penalties for large drawdowns. Trade actively but intelligently. Preserve capital.”
+>
+> **5. Scheduling**
+>
+> * Set agent execution interval to **every 15 minutes**
+> * Crypto trades 24/7
+> * Make the interval configurable via config (do not hard-code)
+>
+> **6. Logging**
+> For every agent action, store:
+>
+> * Timestamp
+> * Agent name + strategy
+> * Action (buy/sell/close/hold)
+> * Symbol
+> * Size
+> * Entry/exit price
+> * PnL impact
+> * Rationale text from the LLM
+>
+> ### OUT OF SCOPE (DO NOT BUILD YET)
+>
+> * No UI/dashboard yet
+> * No live trading
+> * No account linking
+> * No optimization logic
+>
+> ### DELIVERABLE
+>
+> When complete, the system should:
+>
+> * Run continuously in Arena Mode
+> * Allow multiple AI agents to trade independently
+> * Track performance clearly enough to declare a winner at any time
+>
+> Confirm once Arena Mode and Win Conditions are fully implemented and running.
+
+---
+
+### ✅ What this does
+
+* Locks the **architecture**
+* Prevents premature live trading
+* Forces **clean separation** of agents
+* Makes future UI trivial
+* Mirrors **Alpha Arena / nof1.ai** design philosophy
+
+---
+
+### Next after this finishes
+
+We will:
+
+1. Add a **minimal Streamlit scoreboard UI**
+2. Let it run for 2–4 weeks
+3. Pick the winning strategy
+4. Only then discuss live capital
+
+When Replit finishes this step, paste the response and we’ll move to UI.
