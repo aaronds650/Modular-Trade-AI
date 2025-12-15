@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="60">
+    <title>Arena Mode Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            padding: 20px;
+            line-height: 1.5;
+        }
+        h1 {
+            color: #58a6ff;
+            margin-bottom: 10px;
+            font-size: 1.8em;
+        }
+        h2 {
+            color: #8b949e;
+            margin: 25px 0 15px 0;
+            font-size: 1.2em;
+            border-bottom: 1px solid #30363d;
+            padding-bottom: 8px;
+        }
+        .generated {
+            color: #6e7681;
+            font-size: 0.85em;
+            margin-bottom: 20px;
+        }
+        .panel {
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+        .status-item {
+            background-color: #21262d;
+            padding: 12px;
+            border-radius: 4px;
+        }
+        .status-label {
+            color: #8b949e;
+            font-size: 0.8em;
+            text-transform: uppercase;
+        }
+        .status-value {
+            color: #f0f6fc;
+            font-size: 1.1em;
+            margin-top: 4px;
+        }
+        .status-running {
+            color: #3fb950;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+        th, td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid #21262d;
+        }
+        th {
+            background-color: #21262d;
+            color: #8b949e;
+            font-weight: normal;
+            text-transform: uppercase;
+            font-size: 0.8em;
+        }
+        tr:hover {
+            background-color: #1c2128;
+        }
+        .positive {
+            color: #3fb950;
+        }
+        .negative {
+            color: #f85149;
+        }
+        .neutral {
+            color: #8b949e;
+        }
+        .rank-1 { color: #ffd700; }
+        .rank-2 { color: #c0c0c0; }
+        .rank-3 { color: #cd7f32; }
+        .rationale-feed {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .rationale-item {
+            background-color: #21262d;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            border-left: 3px solid #30363d;
+        }
+        .rationale-item.buy {
+            border-left-color: #3fb950;
+        }
+        .rationale-item.close {
+            border-left-color: #f85149;
+        }
+        .rationale-item.hold {
+            border-left-color: #8b949e;
+        }
+        .rationale-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.85em;
+        }
+        .rationale-meta {
+            color: #8b949e;
+        }
+        .rationale-action {
+            font-weight: bold;
+        }
+        .rationale-action.buy { color: #3fb950; }
+        .rationale-action.close { color: #f85149; }
+        .rationale-action.hold { color: #8b949e; }
+        .rationale-text {
+            color: #c9d1d9;
+            font-size: 0.85em;
+            line-height: 1.4;
+        }
+        .summary-text {
+            line-height: 1.8;
+        }
+        .summary-highlight {
+            color: #58a6ff;
+            font-weight: bold;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            text-transform: uppercase;
+        }
+        .badge-active {
+            background-color: #238636;
+            color: #ffffff;
+        }
+        .badge-failed {
+            background-color: #da3633;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <h1>Arena Mode Dashboard</h1>
+    <p class="generated">Generated: {{ generated_at }} | Auto-refresh: 60s</p>
+
+    <h2>Runtime Status</h2>
+    <div class="panel">
+        <div class="status-grid">
+            <div class="status-item">
+                <div class="status-label">Engine Status</div>
+                <div class="status-value status-running">{{ runtime.status }}</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Started</div>
+                <div class="status-value">{{ runtime.started }}</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Last Cycle</div>
+                <div class="status-value">{{ runtime.last_cycle }}</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Interval</div>
+                <div class="status-value">{{ runtime.interval }} min</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Cycles Completed</div>
+                <div class="status-value">{{ runtime.cycles }}</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">SL Triggers (3h)</div>
+                <div class="status-value">{{ runtime.errors_3h }}</div>
+            </div>
+        </div>
+    </div>
+
+    <h2>Leaderboard</h2>
+    <div class="panel">
+        <table>
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Agent</th>
+                    <th>Strategy</th>
+                    <th>Return %</th>
+                    <th>Drawdown %</th>
+                    <th>Win Rate</th>
+                    <th>Trades</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in leaderboard %}
+                <tr>
+                    <td class="{% if entry.rank == 1 %}rank-1{% elif entry.rank == 2 %}rank-2{% elif entry.rank == 3 %}rank-3{% endif %}">
+                        {% if entry.rank == 1 %}&#x1F947;{% elif entry.rank == 2 %}&#x1F948;{% elif entry.rank == 3 %}&#x1F949;{% else %}{{ entry.rank }}{% endif %}
+                    </td>
+                    <td>{{ entry.agent }}</td>
+                    <td>{{ entry.strategy }}</td>
+                    <td class="{% if entry.return_pct > 0 %}positive{% elif entry.return_pct < 0 %}negative{% else %}neutral{% endif %}">
+                        {{ "%.4f" | format(entry.return_pct) }}%
+                    </td>
+                    <td class="negative">{{ "%.4f" | format(entry.drawdown_pct) }}%</td>
+                    <td>{{ "%.1f" | format(entry.win_rate) }}%</td>
+                    <td>{{ entry.trades }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Per-Agent Performance</h2>
+    <div class="panel">
+        <table>
+            <thead>
+                <tr>
+                    <th>Agent</th>
+                    <th>Strategy</th>
+                    <th>Cash Balance</th>
+                    <th>Total Value</th>
+                    <th>Return %</th>
+                    <th>Trades</th>
+                    <th>Buys</th>
+                    <th>Closes</th>
+                    <th>Holds</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for agent in agents %}
+                <tr>
+                    <td>{{ agent.agent }}</td>
+                    <td>{{ agent.strategy }}</td>
+                    <td>${{ "%.2f" | format(agent.cash_balance) }}</td>
+                    <td>${{ "%.2f" | format(agent.total_value) }}</td>
+                    <td class="{% if agent.return_pct > 0 %}positive{% elif agent.return_pct < 0 %}negative{% else %}neutral{% endif %}">
+                        {{ "%.4f" | format(agent.return_pct) }}%
+                    </td>
+                    <td>{{ agent.total_trades }}</td>
+                    <td>{{ agent.buys }}</td>
+                    <td>{{ agent.closes }}</td>
+                    <td>{{ agent.holds }}</td>
+                    <td>
+                        {% if agent.failed %}
+                        <span class="badge badge-failed">Failed</span>
+                        {% else %}
+                        <span class="badge badge-active">Active</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Rationale Feed (Latest 25)</h2>
+    <div class="panel rationale-feed">
+        {% for r in rationales %}
+        <div class="rationale-item {{ r.action|lower }}">
+            <div class="rationale-header">
+                <span>
+                    <span class="rationale-action {{ r.action|lower }}">{{ r.action }}</span>
+                    <span class="rationale-meta">{{ r.agent }}-{{ r.strategy }} | {{ r.symbol }}</span>
+                </span>
+                <span class="rationale-meta">{{ r.timestamp }}</span>
+            </div>
+            <div class="rationale-text">{{ r.rationale }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <h2>Summary</h2>
+    <div class="panel">
+        <div class="summary-text">
+            <p><strong>Current Leader:</strong> <span class="summary-highlight">{{ summary.leader }}</span> with {{ "%.4f" | format(summary.leader_return) }}% return</p>
+            <p><strong>Most Active Agent:</strong> <span class="summary-highlight">{{ summary.most_active }}</span> ({{ summary.most_active_trades }} trades)</p>
+            <p><strong>Most Conservative:</strong> <span class="summary-highlight">{{ summary.most_conservative }}</span> ({{ summary.most_conservative_trades }} trades)</p>
+            <p><strong>Total Trades Executed:</strong> {{ summary.total_trades }}</p>
+            <p><strong>Rationale Coverage:</strong> {{ "%.1f" | format(summary.rationale_coverage) }}%</p>
+        </div>
+    </div>
+</body>
+</html>
