@@ -221,7 +221,7 @@ def create_app():
                     'notional': notional,
                     'unrealized_pnl': unrealized_pnl,
                     'pnl_pct': pnl_pct,
-                    'confidence': row[10] or 0,
+                    'confidence': row[9] or 0,
                     'opened_at': row[8].strftime('%Y-%m-%d %H:%M') if row[8] else 'N/A'
                 })
             
