@@ -1,7 +1,22 @@
 import os
 from typing import List, Dict
 
-TRADING_SYMBOLS: List[str] = ['BTC/USDT', 'ETH/USDT', 'SOL/USDT']
+TRADING_SYMBOLS: List[str] = [
+    'BTC/USDT',   # Bitcoin
+    'ETH/USDT',   # Ethereum
+    'XRP/USDT',   # Ripple
+    'BNB/USDT',   # Binance Coin
+    'SOL/USDT',   # Solana
+    'DOGE/USDT',  # Dogecoin
+    'ADA/USDT',   # Cardano
+    'AVAX/USDT',  # Avalanche
+    'LINK/USDT',  # Chainlink
+    'DOT/USDT',   # Polkadot
+    'TRX/USDT',   # Tron
+    'MATIC/USDT', # Polygon
+    'LTC/USDT',   # Litecoin
+    'SHIB/USDT',  # Shiba Inu
+]
 
 CANDLE_TIMEFRAME: str = '5m'
 CANDLE_LIMIT: int = 150

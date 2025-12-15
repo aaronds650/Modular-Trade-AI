@@ -65,8 +65,11 @@ Paper trading competition between 7 AI agents:
 
 ## Configuration
 
-### Trading Symbols
-- BTC/USDT, ETH/USDT, SOL/USDT
+### Trading Symbols (Top 14 by Market Cap)
+- BTC/USDT, ETH/USDT, XRP/USDT, BNB/USDT, SOL/USDT
+- DOGE/USDT, ADA/USDT, AVAX/USDT, LINK/USDT, DOT/USDT
+- TRX/USDT, MATIC/USDT, LTC/USDT, SHIB/USDT
+- No stablecoins - agents may trade any of these based on conviction and signals
 
 ### Risk Parameters
 - Max 10% of account value per trade
