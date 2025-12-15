@@ -273,6 +273,100 @@
         </table>
     </div>
 
+    <h2>Open Positions</h2>
+    <div class="panel">
+        {% if positions %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Agent</th>
+                    <th>Strategy</th>
+                    <th>Symbol</th>
+                    <th>Side</th>
+                    <th>Quantity</th>
+                    <th>Entry Price</th>
+                    <th>Current Price</th>
+                    <th>Notional ($)</th>
+                    <th>Unrealized PnL ($)</th>
+                    <th>PnL %</th>
+                    <th>Confidence</th>
+                    <th>Opened</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pos in positions %}
+                <tr>
+                    <td>{{ pos.agent }}</td>
+                    <td>{{ pos.strategy }}</td>
+                    <td>{{ pos.symbol }}</td>
+                    <td class="{% if pos.side == 'LONG' %}positive{% else %}negative{% endif %}">{{ pos.side }}</td>
+                    <td>{{ "%.6f" | format(pos.quantity) }}</td>
+                    <td>${{ "%.2f" | format(pos.entry_price) }}</td>
+                    <td>${{ "%.2f" | format(pos.current_price) }}</td>
+                    <td>${{ "%.2f" | format(pos.notional) }}</td>
+                    <td class="{% if pos.unrealized_pnl > 0 %}positive{% elif pos.unrealized_pnl < 0 %}negative{% else %}neutral{% endif %}">
+                        ${{ "%.2f" | format(pos.unrealized_pnl) }}
+                    </td>
+                    <td class="{% if pos.pnl_pct > 0 %}positive{% elif pos.pnl_pct < 0 %}negative{% else %}neutral{% endif %}">
+                        {{ "%.2f" | format(pos.pnl_pct) }}%
+                    </td>
+                    <td>{{ "%.0f" | format(pos.confidence * 100) }}%</td>
+                    <td>{{ pos.opened_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="neutral">No open positions</p>
+        {% endif %}
+    </div>
+
+    <h2>Recent Trades (Last 20)</h2>
+    <div class="panel">
+        {% if recent_trades %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Agent</th>
+                    <th>Strategy</th>
+                    <th>Symbol</th>
+                    <th>Action</th>
+                    <th>Notional ($)</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>PnL ($)</th>
+                    <th>Confidence</th>
+                    <th>Rationale</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trade in recent_trades %}
+                <tr>
+                    <td>{{ trade.timestamp }}</td>
+                    <td>{{ trade.agent }}</td>
+                    <td>{{ trade.strategy }}</td>
+                    <td>{{ trade.symbol }}</td>
+                    <td class="{% if trade.action == 'BUY' %}positive{% elif trade.action == 'CLOSE' %}negative{% else %}neutral{% endif %}">
+                        {{ trade.action }}
+                    </td>
+                    <td>${{ "%.2f" | format(trade.notional) }}</td>
+                    <td>{{ "%.6f" | format(trade.quantity) }}</td>
+                    <td>${{ "%.2f" | format(trade.price) }}</td>
+                    <td class="{% if trade.pnl > 0 %}positive{% elif trade.pnl < 0 %}negative{% else %}neutral{% endif %}">
+                        ${{ "%.2f" | format(trade.pnl) }}
+                    </td>
+                    <td>{{ "%.0f" | format(trade.confidence * 100) }}%</td>
+                    <td style="max-width: 300px; font-size: 0.8em;">{{ trade.rationale }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="neutral">No trades yet</p>
+        {% endif %}
+    </div>
+
     <h2>Rationale Feed (Latest 25)</h2>
     <div class="panel rationale-feed">
         {% for r in rationales %}

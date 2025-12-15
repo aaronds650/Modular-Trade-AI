@@ -179,6 +179,95 @@ def create_app():
             most_active = max(agents, key=lambda x: x['total_trades']) if agents else None
             most_conservative = min(agents, key=lambda x: x['total_trades']) if agents else None
             
+            positions_results = conn.execute(text("""
+                SELECT 
+                    aa.agent_name,
+                    aa.strategy_name,
+                    ap.symbol,
+                    ap.side,
+                    ap.size,
+                    ap.entry_price,
+                    ap.current_price,
+                    ap.unrealized_pnl,
+                    ap.opened_at,
+                    (SELECT at.confidence FROM arena_trades at 
+                     WHERE at.account_id = ap.account_id 
+                       AND at.symbol = ap.symbol 
+                       AND at.action = 'buy'
+                     ORDER BY at.timestamp DESC LIMIT 1) as confidence
+                FROM arena_positions ap
+                JOIN arena_accounts aa ON ap.account_id = aa.id
+                ORDER BY ap.opened_at DESC
+            """)).fetchall()
+            
+            positions = []
+            for row in positions_results:
+                entry_price = row[5] or 0
+                current_price = row[6] or entry_price
+                size = row[4] or 0
+                notional = size * current_price
+                unrealized_pnl = row[7] or 0
+                entry_notional = size * entry_price if entry_price > 0 else 1
+                pnl_pct = (unrealized_pnl / entry_notional * 100) if entry_notional > 0 else 0
+                
+                positions.append({
+                    'agent': row[0],
+                    'strategy': row[1],
+                    'symbol': row[2],
+                    'side': row[3].upper() if row[3] else 'N/A',
+                    'quantity': size,
+                    'entry_price': entry_price,
+                    'current_price': current_price,
+                    'notional': notional,
+                    'unrealized_pnl': unrealized_pnl,
+                    'pnl_pct': pnl_pct,
+                    'confidence': row[10] or 0,
+                    'opened_at': row[8].strftime('%Y-%m-%d %H:%M') if row[8] else 'N/A'
+                })
+            
+            recent_trades_results = conn.execute(text("""
+                SELECT 
+                    at.timestamp,
+                    aa.agent_name,
+                    aa.strategy_name,
+                    at.symbol,
+                    at.action,
+                    at.size,
+                    at.entry_price,
+                    at.exit_price,
+                    at.pnl,
+                    at.confidence,
+                    at.computed_position_size,
+                    at.rationale
+                FROM arena_trades at
+                JOIN arena_accounts aa ON at.account_id = aa.id
+                ORDER BY at.timestamp DESC
+                LIMIT 20
+            """)).fetchall()
+            
+            recent_trades = []
+            for row in recent_trades_results:
+                size = row[5] or 0
+                price = row[7] if row[7] else (row[6] or 0)
+                notional = row[10] or (size * price)
+                rationale = row[11] or ''
+                if len(rationale) > 120:
+                    rationale = rationale[:117] + '...'
+                
+                recent_trades.append({
+                    'timestamp': row[0].strftime('%Y-%m-%d %H:%M:%S') if row[0] else 'N/A',
+                    'agent': row[1],
+                    'strategy': row[2],
+                    'symbol': row[3],
+                    'action': row[4].upper() if row[4] else 'N/A',
+                    'notional': notional,
+                    'quantity': size,
+                    'price': price,
+                    'pnl': row[8] or 0,
+                    'confidence': row[9] or 0,
+                    'rationale': rationale
+                })
+            
             summary = {
                 'leader': f"{leader['agent']}-{leader['strategy']}" if leader else 'N/A',
                 'leader_return': leader['return_pct'] if leader else 0,
@@ -195,6 +284,8 @@ def create_app():
                 runtime=runtime,
                 leaderboard=leaderboard,
                 agents=agents,
+                positions=positions,
+                recent_trades=recent_trades,
                 rationales=rationales,
                 summary=summary,
                 generated_at=datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')
