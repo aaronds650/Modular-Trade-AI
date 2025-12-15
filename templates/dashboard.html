@@ -294,7 +294,11 @@
                 </tr>
             </thead>
             <tbody>
-                {% for pos in positions %}
+                {% for agent_name, agent_positions in positions|groupby('agent') %}
+                <tr style="background-color: #21262d;">
+                    <td colspan="12" style="font-weight: bold; color: #58a6ff; padding: 8px 12px;">{{ agent_name }}</td>
+                </tr>
+                {% for pos in agent_positions %}
                 <tr>
                     <td>{{ pos.agent }}</td>
                     <td>{{ pos.strategy }}</td>
@@ -313,6 +317,7 @@
                     <td>{{ "%.0f" | format(pos.confidence * 100) }}%</td>
                     <td>{{ pos.opened_at }}</td>
                 </tr>
+                {% endfor %}
                 {% endfor %}
             </tbody>
         </table>
