@@ -144,6 +144,9 @@ class ArenaTrade(Base):
     balance_before = Column(Float, nullable=False)
     balance_after = Column(Float, nullable=False)
     rationale = Column(Text, nullable=True)
+    confidence = Column(Float, nullable=True)
+    computed_position_size = Column(Float, nullable=True)
+    rejection_reason = Column(Text, nullable=True)
     
     account = relationship("ArenaAccount", back_populates="trades")
 

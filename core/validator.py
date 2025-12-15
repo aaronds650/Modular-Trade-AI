@@ -1,5 +1,6 @@
 from typing import Dict, List, Tuple, Any, Optional
 import config
+from core.position_sizing import validate_confidence, calculate_position_size, MINIMUM_TRADE_USD, MINIMUM_TRADE_PERCENT
 
 
 class TradeValidator:
@@ -17,12 +18,33 @@ class TradeValidator:
         symbol = decision.get('symbol')
         size = decision.get('size')
         stop_loss = decision.get('stop_loss')
+        confidence = decision.get('confidence')
         
         if action == 'hold':
             return True, [], modified_decision
         
         if action not in ['buy', 'sell', 'close', 'hold']:
             errors.append(f"Invalid action: {action}. Must be buy, sell, close, or hold.")
+        
+        if action == 'buy' and symbol:
+            is_valid_conf, conf_value, conf_error = validate_confidence(confidence)
+            if not is_valid_conf:
+                errors.append(conf_error)
+            else:
+                current_price = self._get_current_price(symbol)
+                if current_price:
+                    quantity, notional, sizing_error = calculate_position_size(
+                        self.total_account_value,
+                        conf_value,
+                        current_price,
+                        symbol
+                    )
+                    if sizing_error:
+                        errors.append(f"Position sizing rejected: {sizing_error}")
+                    else:
+                        modified_decision['size'] = quantity
+                        modified_decision['computed_notional'] = notional
+                        modified_decision['confidence'] = conf_value
         
         if action in ['buy', 'sell', 'close'] and symbol:
             if symbol not in config.TRADING_SYMBOLS:

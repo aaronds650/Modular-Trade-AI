@@ -15,7 +15,7 @@ from models.grok_api import GrokWrapper
 from models.openai_api import OpenAIWrapper
 from models.gemini_api import GeminiWrapper
 from database.db import create_session
-from database.models import ArenaAccount
+from database.models import ArenaAccount, ArenaTrade
 import config
 
 
@@ -154,8 +154,8 @@ class ArenaRunner:
             print(f"  Decision: {decision.get('action', 'hold').upper()}", end="")
             if decision.get('symbol'):
                 print(f" {decision.get('symbol')}", end="")
-            if decision.get('size'):
-                print(f" x{decision.get('size')}", end="")
+            if decision.get('confidence'):
+                print(f" (conf: {decision.get('confidence')})", end="")
             print()
             print(f"  Rationale: {rationale[:100]}..." if len(rationale) > 100 else f"  Rationale: {rationale}")
             
@@ -165,7 +165,30 @@ class ArenaRunner:
             is_valid, errors, modified_decision = validator.validate(decision)
             
             if not is_valid:
-                print(f"  Validation failed: {', '.join(errors)}")
+                rejection_reason = '; '.join(errors)
+                print(f"  Validation failed: {rejection_reason}")
+                print(f"  Forced HOLD due to: {rejection_reason[:80]}...")
+                
+                rejected_trade = ArenaTrade(
+                    account_id=account.id,
+                    agent_id=account.agent_id,
+                    agent_name=account.agent_name,
+                    strategy_name=account.strategy_name,
+                    action='hold',
+                    symbol=decision.get('symbol', 'N/A') or 'N/A',
+                    side='none',
+                    size=0,
+                    entry_price=0,
+                    fee=0,
+                    pnl=0,
+                    balance_before=account.current_balance,
+                    balance_after=account.current_balance,
+                    rationale=f"REJECTED: {rationale}",
+                    confidence=decision.get('confidence'),
+                    rejection_reason=rejection_reason
+                )
+                self.session.add(rejected_trade)
+                self.session.commit()
                 return
             
             success, msg, trade = self.paper_engine.execute_trade(

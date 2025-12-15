@@ -90,6 +90,8 @@ class PaperTradingEngine:
         size = decision.get('size', 0)
         stop_loss = decision.get('stop_loss')
         take_profit = decision.get('take_profit')
+        confidence = decision.get('confidence')
+        computed_notional = decision.get('computed_notional')
         
         if action == 'hold':
             return True, "Holding - no action taken", None
@@ -103,11 +105,11 @@ class PaperTradingEngine:
         current_price = current_prices.get(symbol, 0) if symbol else 0
         
         if action == 'buy':
-            return self._execute_buy(account, symbol, size, current_price, stop_loss, take_profit, rationale)
+            return self._execute_buy(account, symbol, size, current_price, stop_loss, take_profit, rationale, confidence, computed_notional)
         elif action == 'sell':
-            return self._execute_sell(account, symbol, size, current_price, stop_loss, take_profit, rationale)
+            return self._execute_sell(account, symbol, size, current_price, stop_loss, take_profit, rationale, confidence, computed_notional)
         elif action == 'close':
-            return self._execute_close(account, symbol, current_price, rationale)
+            return self._execute_close(account, symbol, current_price, rationale, confidence)
         else:
             return False, f"Unknown action: {action}", None
     
@@ -119,7 +121,9 @@ class PaperTradingEngine:
         price: float,
         stop_loss: Optional[float],
         take_profit: Optional[float],
-        rationale: str
+        rationale: str,
+        confidence: Optional[float] = None,
+        computed_notional: Optional[float] = None
     ) -> Tuple[bool, str, Optional[ArenaTrade]]:
         cost = size * price
         fee = cost * self.fee_percent
@@ -173,12 +177,15 @@ class PaperTradingEngine:
             pnl=-fee,
             balance_before=balance_before,
             balance_after=account.current_balance,
-            rationale=rationale
+            rationale=rationale,
+            confidence=confidence,
+            computed_position_size=computed_notional
         )
         self.session.add(trade)
         self.session.commit()
         
-        return True, f"BUY {size:.6f} {symbol} @ ${price:,.2f} (fee: ${fee:.2f})", trade
+        notional_str = f" (${computed_notional:,.2f})" if computed_notional else ""
+        return True, f"BUY {size:.6f} {symbol} @ ${price:,.2f}{notional_str} (fee: ${fee:.2f})", trade
     
     def _execute_sell(
         self,
@@ -188,7 +195,9 @@ class PaperTradingEngine:
         price: float,
         stop_loss: Optional[float],
         take_profit: Optional[float],
-        rationale: str
+        rationale: str,
+        confidence: Optional[float] = None,
+        computed_notional: Optional[float] = None
     ) -> Tuple[bool, str, Optional[ArenaTrade]]:
         position = self.session.query(ArenaPosition).filter_by(
             account_id=account.id, symbol=symbol
@@ -228,7 +237,9 @@ class PaperTradingEngine:
             pnl=pnl,
             balance_before=balance_before,
             balance_after=account.current_balance,
-            rationale=rationale
+            rationale=rationale,
+            confidence=confidence,
+            computed_position_size=computed_notional
         )
         self.session.add(trade)
         self.session.commit()
@@ -240,7 +251,8 @@ class PaperTradingEngine:
         account: ArenaAccount,
         symbol: str,
         price: float,
-        rationale: str
+        rationale: str,
+        confidence: Optional[float] = None
     ) -> Tuple[bool, str, Optional[ArenaTrade]]:
         if symbol:
             positions = self.session.query(ArenaPosition).filter_by(
@@ -283,7 +295,8 @@ class PaperTradingEngine:
                 pnl=pnl,
                 balance_before=balance_before,
                 balance_after=account.current_balance,
-                rationale=rationale
+                rationale=rationale,
+                confidence=confidence
             )
             self.session.add(trade)
             last_trade = trade

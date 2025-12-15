@@ -1,0 +1,121 @@
+COPY-PASTE PROMPT FOR REPLIT
+
+(Minimum Trade Size + Confidence-Weighted Position Sizing)
+
+Context:
+We are running Arena Mode paper trading with 7 AI agents competing. The system works correctly, but analysis shows most agents are placing micro-trades (≈$6–$7), which makes the competition meaningless. We need to enforce capital efficiency while preserving AI autonomy.
+
+🎯 Objective
+
+Fix position sizing so that:
+
+Agents cannot place meaningless micro-trades
+
+Trade size scales with AI confidence
+
+Risk limits remain intact
+
+Existing logic and indicators are preserved
+
+✅ REQUIRED CHANGES
+1️⃣ Add Minimum Effective Trade Size
+
+Prevent micro-trades entirely.
+
+Rule:
+
+Minimum trade size = max(1% of account value, $100)
+
+If a proposed trade does not meet this minimum → reject trade and force HOLD
+
+This applies to ALL buy/sell actions in Arena Mode.
+
+2️⃣ Add Confidence-Weighted Position Sizing
+
+Allow AI to scale position size based on conviction.
+
+LLM Output Schema Update
+
+Require agents to include a confidence score:
+
+"confidence": 0.0–1.0
+
+
+Confidence represents conviction in the setup (not risk appetite).
+
+3️⃣ Position Size Calculation Logic
+
+Replace fixed quantities with computed sizing:
+
+base_position = account_value × confidence
+
+final_position_size = clamp(
+    base_position,
+    min = 1% of account_value,
+    max = 10% of account_value
+)
+
+
+Enforce existing 10% max risk rule
+
+Use ATR / stop-loss distance for risk validation as before
+
+If confidence < threshold needed to reach minimum size → HOLD
+
+4️⃣ Validation & Enforcement
+
+Update the validator so that:
+
+Trades below minimum size are rejected
+
+Confidence outside [0.0, 1.0] is invalid
+
+All rejected trades are logged with reason
+
+HOLD is explicitly recorded (not silent failure)
+
+5️⃣ Arena Fairness Guarantees
+
+Ensure:
+
+No agent can win by placing only micro-trades
+
+Waiting (HOLD) is allowed, but probing with tiny size is not
+
+Agents must express conviction to deploy capital
+
+6️⃣ UI / Logging Support (Lightweight)
+
+For now (no charts):
+
+Store confidence and computed_position_size in trade logs
+
+Include both fields in Arena trade queries
+
+Expose them for future dashboard use
+
+❌ DO NOT CHANGE
+
+Indicator set
+
+Observation pipeline
+
+Risk rules beyond sizing
+
+Arena scoring logic (for now)
+
+Scheduler interval (15 min stays)
+
+✅ SUCCESS CRITERIA
+
+After this change:
+
+No trades under ~$100 notional
+
+Majority of trades fall in 1–10% of account
+
+Higher-confidence agents deploy more capital
+
+Arena leaderboard meaningfully differentiates agents
+
+Implement this cleanly and restart Arena Mode.
