@@ -2,19 +2,75 @@ import signal
 import sys
 import time
 import os
+import threading
 
 from database import init_db
 import config
 
+_arena_scheduler = None
+_arena_runner = None
+
 
 def signal_handler(signum, frame):
     print("\nReceived shutdown signal...")
-    if 'scheduler' in globals():
-        scheduler.stop()
+    if _arena_scheduler:
+        _arena_scheduler.shutdown(wait=False)
     sys.exit(0)
 
 
+def start_trading_engine(run_initial_cycle=True):
+    """
+    Start the Arena trading engine with a background scheduler.
+    Returns the scheduler instance for management.
+    Non-blocking - runs scheduler in background thread.
+    """
+    global _arena_scheduler, _arena_runner
+    
+    from apscheduler.schedulers.background import BackgroundScheduler
+    from apscheduler.triggers.interval import IntervalTrigger
+    from arena.runner import ArenaRunner
+    
+    print("\n" + "=" * 60)
+    print(" ARENA MODE - Paper Trading Competition")
+    print("=" * 60)
+    print(f"Starting balance: ${config.ARENA_STARTING_BALANCE:,.2f}")
+    print(f"Trading fee: {config.ARENA_TRADING_FEE_PERCENT}%")
+    print(f"Failure threshold: {config.ARENA_FAILURE_THRESHOLD_PERCENT}% loss")
+    print(f"Interval: {config.SCHEDULER_INTERVAL_MINUTES} minutes")
+    print("=" * 60)
+    
+    print("\nInitializing arena agents...")
+    _arena_runner = ArenaRunner()
+    
+    if not _arena_runner.agents:
+        print("\nNo agents could be initialized. Please check:")
+        print("  - API keys: XAI_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY")
+        print("  - Prompt files in /prompts directory")
+        return None
+    
+    print(f"\nTotal agents in arena: {len(_arena_runner.agents)}")
+    
+    if run_initial_cycle:
+        print("\nRunning initial trading cycle...")
+        _arena_runner.run_trading_cycle()
+    
+    _arena_scheduler = BackgroundScheduler()
+    _arena_scheduler.add_job(
+        _arena_runner.run_trading_cycle,
+        trigger=IntervalTrigger(minutes=config.SCHEDULER_INTERVAL_MINUTES),
+        id='arena_trading_cycle',
+        name='Arena Trading Cycle',
+        replace_existing=True
+    )
+    
+    _arena_scheduler.start()
+    print(f"\nArena scheduler started. Running every {config.SCHEDULER_INTERVAL_MINUTES} minutes.")
+    
+    return _arena_scheduler
+
+
 def run_arena_mode():
+    """Blocking version for standalone execution."""
     from apscheduler.schedulers.blocking import BlockingScheduler
     from apscheduler.triggers.interval import IntervalTrigger
     from arena.runner import ArenaRunner
