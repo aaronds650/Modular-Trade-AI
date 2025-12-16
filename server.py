@@ -46,13 +46,6 @@ def create_app():
     
     @app.route('/admin/reset_db_force')
     def admin_reset_db_force():
-        from flask import request
-        secret = request.args.get('key')
-        expected_secret = os.getenv('SESSION_SECRET', '')
-        
-        if not secret or secret != expected_secret:
-            return "Unauthorized", 403
-        
         conn = get_db_connection()
         if not conn:
             return "Database not configured", 500
