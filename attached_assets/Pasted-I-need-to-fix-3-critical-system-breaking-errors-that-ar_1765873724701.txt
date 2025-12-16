@@ -1,0 +1,30 @@
+I need to fix 3 critical system-breaking errors that are causing crashes and wasted trading cycles. Please apply the following fixes immediately:
+
+### 1. FIX ORDER BOOK DATA CRASH
+**The Error:** `Error fetching order book ... too many values to unpack (expected 2)`
+**The File:** `core/market_data.py` (or wherever `fetch_order_book` is defined).
+**The Fix:** The Kraken API is returning more than just (bids, asks). It likely returns a checksum or timestamp as a third value.
+* Update the unpacking logic to handle extra values gracefully.
+* Change: `bids, asks = ...` to `bids, asks, *_ = ...` (or similar logic to ignore trailing values).
+* Ensure this function returns valid data even if the API structure varies slightly.
+
+### 2. REMOVE DEAD/INVALID SYMBOLS
+**The Error:** `kraken does not have market symbol TRX/USDT` (and MATIC, SHIB, LTC errors).
+**The File:** `config.py`
+**The Fix:**
+* Update the `TRADING_SYMBOLS` list to include ONLY these high-quality, known-valid Kraken pairs:
+    `['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'XRP/USDT', 'BNB/USDT', 'ADA/USDT', 'DOGE/USDT', 'DOT/USDT', 'AVAX/USDT', 'LINK/USDT']`
+* Remove TRX, MATIC, SHIB, and LTC to stop the cycle from crashing on them.
+
+### 3. STOP "SHORTING" LOGIC LOOPS
+**The Error:** `Validation failed: Cannot sell BTC/USDT: no position to sell and shorting is not allowed.`
+**The File:** All text files in the `prompts/` directory (e.g., `strategy_comprehensive_grok.txt`, `strategy_pattern_chatgpt.txt`, etc.).
+**The Fix:**
+* Append a strict "ACTION RESTRICTION" section to the very top of EVERY strategy prompt.
+* The text must say:
+    "CRITICAL RULE: You are a LONG-ONLY SPOT TRADER. You CANNOT Short.
+    - If you are Bearish and have NO position: You MUST output 'HOLD'. Do NOT output 'SELL'.
+    - If you are Bearish and HAVE a position: You can output 'CLOSE' or 'SELL'.
+    - Never attempt to open a position with a SELL order."
+
+Once these changes are made, restart the `main.py` script and check the logs to ensure the "unpack" errors and "symbol" errors are gone.

@@ -153,11 +153,13 @@ class MarketDataFetcher:
                 spread_percent = (spread / best_ask) * 100
             
             bid_depth = []
-            for price, volume in bids:
+            for bid in bids:
+                price, volume = bid[0], bid[1]
                 bid_depth.append({'price': price, 'volume': volume})
             
             ask_depth = []
-            for price, volume in asks:
+            for ask in asks:
+                price, volume = ask[0], ask[1]
                 ask_depth.append({'price': price, 'volume': volume})
             
             return {
