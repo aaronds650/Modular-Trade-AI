@@ -199,8 +199,29 @@ class ObservationBuilder:
             sections.append(f"24h Low: ${(ticker.get('low') or 0):,.2f}")
             sections.append(f"24h Volume: {(ticker.get('volume') or 0):,.4f}")
         
-        sections.append(f"\n### {symbol} TECHNICAL INDICATORS ###")
+        sections.append(f"\n### {symbol} AI-NATIVE METRICS (PRIORITY) ###")
         indicators = symbol_data.get('indicators') or {}
+        
+        z_price = indicators.get('z_score_price')
+        z_vol = indicators.get('z_score_volume')
+        sections.append(f"Z-Score (Price): {z_price:.2f} σ" if z_price is not None else "Z-Score (Price): N/A")
+        sections.append(f"Z-Score (Volume): {z_vol:.2f} σ" if z_vol is not None else "Z-Score (Volume): N/A")
+        
+        slope = indicators.get('linear_slope')
+        sections.append(f"Trend Slope (20): {slope:.2f}%" if slope is not None else "Trend Slope: N/A")
+        
+        vwap_dist = indicators.get('vwap_distance')
+        sections.append(f"Dist to VWAP: {vwap_dist*100:.2f}%" if vwap_dist is not None else "Dist to VWAP: N/A")
+        
+        is_trending = indicators.get('is_trending', False)
+        is_squeeze = indicators.get('is_volatility_squeeze', False)
+        sections.append(f"Regime: {'TRENDING' if is_trending else 'RANGING'}")
+        sections.append(f"Volatility: {'SQUEEZE' if is_squeeze else 'NORMAL'}")
+        
+        adx_val = indicators.get('adx')
+        sections.append(f"ADX: {adx_val:.2f}" if adx_val is not None else "ADX: N/A")
+        
+        sections.append(f"\n### {symbol} TECHNICAL INDICATORS ###")
         
         sections.append("\nMoving Averages:")
         if indicators.get('sma_50') is not None:
