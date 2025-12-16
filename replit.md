@@ -114,6 +114,97 @@ Paper trading competition between 7 AI agents:
 python main.py
 ```
 
+## API Endpoints
+
+### `/api/state` - Full State JSON API
+Returns 100% of the dashboard data as JSON for external applications (React dashboard, mobile app, etc).
+
+**Response Structure:**
+```json
+{
+  "generated_at": "2025-12-16T20:36:49.127278",
+  "system_status": {
+    "status": "RUNNING",
+    "started": "2025-12-16T09:01:48Z",
+    "last_cycle": "2025-12-16T20:36:49Z",
+    "interval_minutes": 15,
+    "cycles_completed": 5,
+    "stop_loss_triggers_3h": 0
+  },
+  "leaderboard": [{
+    "rank": 1, "agent": "Grok", "strategy": "Ichimoku",
+    "return_pct": 0.05, "max_drawdown_pct": 0.004,
+    "win_rate": 50.0, "total_trades": 2, "sharpe_ratio": -132.36
+  }],
+  "agents": [{
+    "agent_id": "grok_ichimoku", "agent": "Grok", "strategy": "Ichimoku",
+    "starting_balance": 10000.0, "cash_balance": 9800.0,
+    "total_value": 10005.28, "positions_value": 205.28,
+    "return_pct": 0.05, "total_trades": 2, "buys": 1, "closes": 1, "holds": 3,
+    "is_failed": false, "failed_at": null, "failure_reason": null
+  }],
+  "positions": [{
+    "agent": "Grok", "strategy": "Ichimoku", "symbol": "BTC/USDT",
+    "side": "LONG", "size": 0.001, "entry_price": 100000.0,
+    "current_price": 100500.0, "notional": 100.50,
+    "unrealized_pnl": 0.50, "pnl_pct": 0.5,
+    "stop_loss": 99000.0, "take_profit": 105000.0,
+    "confidence": 0.75, "original_thesis": "Z-Score -2.1 shows oversold...",
+    "opened_at": "2025-12-16T10:00:00Z"
+  }],
+  "recent_trades": [{
+    "timestamp": "2025-12-16T09:15:00Z",
+    "agent": "Grok", "strategy": "Ichimoku", "symbol": "BTC/USDT",
+    "action": "BUY", "notional": 100.0, "size": 0.001,
+    "entry_price": 100000.0, "exit_price": null,
+    "pnl": 0, "confidence": 0.75, "rationale": "Z-Score -2.1..."
+  }],
+  "activity_logs": [{
+    "timestamp": "2025-12-16T09:15:00Z",
+    "agent": "Grok", "strategy": "Ichimoku",
+    "action": "BUY", "symbol": "BTC/USDT",
+    "rationale": "Full rationale text...",
+    "confidence": 0.75, "pnl": null
+  }],
+  "summary": {
+    "leader": "Grok-Ichimoku", "leader_return_pct": 0.05,
+    "most_active": "ChatGPT-Comprehensive", "most_active_trades": 5,
+    "most_conservative": "Gemini-Pattern", "most_conservative_trades": 1,
+    "total_trades": 15, "rationale_coverage_pct": 100.0
+  },
+  "market_data": {
+    "BTC/USDT": {
+      "current_price": 100500.0,
+      "change_24h_pct": 2.5,
+      "high_24h": 101000.0,
+      "low_24h": 99000.0,
+      "volume_24h": 1500000000.0,
+      "indicators": {
+        "z_score_price": -0.5, "z_score_volume": 1.2,
+        "linear_slope": 0.03, "vwap": 100200.0, "vwap_distance": 0.003,
+        "adx": 25.5, "rsi": 45.0,
+        "macd": 50.0, "macd_signal": 45.0, "macd_histogram": 5.0,
+        "sma_20": 100000.0, "sma_50": 99500.0,
+        "ema_12": 100300.0, "ema_26": 100100.0,
+        "bollinger_upper": 102000.0, "bollinger_middle": 100000.0, "bollinger_lower": 98000.0,
+        "atr": 500.0
+      },
+      "regime": {
+        "is_trending": true,
+        "volatility_squeeze": false,
+        "trend_direction": "bullish"
+      }
+    }
+  }
+}
+```
+
+### `/admin/reset_db_force` - Reset Arena (Development Only)
+Wipes all arena data and resets agent balances to $10,000. Use for development testing only.
+
+### `/dashboard` - Web Dashboard
+HTML dashboard showing real-time leaderboard, positions, trades, and rationale feed.
+
 ## Strategy Prompts
 Add your trading strategy prompts to the files in `/prompts/` directory. Each agent loads its prompt from its respective file at runtime.
 
