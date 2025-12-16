@@ -44,6 +44,32 @@ def create_app():
     def health():
         return 'OK', 200
     
+    @app.route('/admin/reset_db_force')
+    def admin_reset_db_force():
+        from flask import request
+        secret = request.args.get('key')
+        expected_secret = os.getenv('SESSION_SECRET', '')
+        
+        if not secret or secret != expected_secret:
+            return "Unauthorized", 403
+        
+        conn = get_db_connection()
+        if not conn:
+            return "Database not configured", 500
+        
+        try:
+            conn.execute(text("DELETE FROM arena_trades"))
+            conn.execute(text("DELETE FROM arena_positions"))
+            conn.execute(text("DELETE FROM arena_snapshots"))
+            conn.execute(text("UPDATE arena_accounts SET current_balance = 10000.00, is_failed = FALSE, failed_at = NULL, failure_reason = NULL"))
+            conn.commit()
+            conn.close()
+            return "LIVE DATABASE WIPED. ARENA RESET COMPLETE.", 200
+        except Exception as e:
+            conn.rollback()
+            conn.close()
+            return f"Error: {str(e)}", 500
+    
     @app.route('/dashboard')
     def dashboard():
         conn = get_db_connection()
