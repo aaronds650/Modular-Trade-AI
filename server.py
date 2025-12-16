@@ -325,8 +325,13 @@ def create_app():
 def start_engine_background():
     """Start trading engine in background thread."""
     global _scheduler
-    import time
-    time.sleep(2)
+    print("\nInitializing database...")
+    try:
+        init_db()
+        print("Database initialized successfully")
+    except Exception as e:
+        print(f"Warning: Database initialization error: {e}")
+    
     print("\nStarting trading engine in background...")
     _scheduler = start_trading_engine(run_initial_cycle=True)
     if not _scheduler:
@@ -335,6 +340,7 @@ def start_engine_background():
 
 def main():
     global _scheduler
+    import threading
     
     print("=" * 60)
     print("AI Trading Engine + Dashboard Server")
@@ -344,24 +350,16 @@ def main():
     signal.signal(signal.SIGTERM, shutdown_handler)
     atexit.register(lambda: _scheduler.shutdown(wait=False) if _scheduler else None)
     
-    print("\nInitializing database...")
-    try:
-        init_db()
-        print("Database initialized successfully")
-    except Exception as e:
-        print(f"Warning: Database initialization error: {e}")
-    
-    import threading
-    engine_thread = threading.Thread(target=start_engine_background, daemon=True)
-    engine_thread.start()
-    
     print("\nStarting Flask dashboard server...")
     app = create_app()
+    
+    engine_thread = threading.Thread(target=start_engine_background, daemon=True)
+    engine_thread.start()
     
     port = int(os.environ.get("PORT", 5000))
     print(f"Server running on http://0.0.0.0:{port}")
     print("Dashboard available at /dashboard")
-    print("Trading engine starting in background...")
+    print("Database and trading engine initializing in background...")
     
     app.run(host='0.0.0.0', port=port, debug=False, use_reloader=False)
 
