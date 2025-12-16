@@ -15,7 +15,7 @@ from models.grok_api import GrokWrapper
 from models.openai_api import OpenAIWrapper
 from models.gemini_api import GeminiWrapper
 from database.db import create_session
-from database.models import ArenaAccount, ArenaTrade
+from database.models import ArenaAccount, ArenaTrade, ArenaPosition
 import config
 
 
@@ -140,7 +140,7 @@ class ArenaRunner:
         
         summary = self.paper_engine.get_account_summary(account, current_prices)
         
-        user_message = self._build_user_message(observation, summary, current_prices)
+        user_message = self._build_user_message(observation, summary, current_prices, account)
         
         try:
             decision = agent['llm'].generate(agent['system_prompt'], user_message)
@@ -203,8 +203,46 @@ class ArenaRunner:
         except Exception as e:
             print(f"  Error: {str(e)}")
     
-    def _build_user_message(self, observation: Dict[str, Any], account_summary: Dict[str, Any], current_prices: Dict[str, float]) -> str:
+    def _build_position_context(self, account: ArenaAccount, current_prices: Dict[str, float]) -> str:
+        """Build context string about current positions with original rationale."""
+        positions = self.session.query(ArenaPosition).filter_by(account_id=account.id).all()
+        
+        if not positions:
+            return "CONTEXT: You are currently CASH. Look for new entries."
+        
+        context_lines = []
+        for pos in positions:
+            current_price = current_prices.get(pos.symbol, pos.current_price or pos.entry_price)
+            unrealized_pnl = (current_price - pos.entry_price) * pos.size if pos.entry_price else 0
+            
+            entry_trade = self.session.query(ArenaTrade).filter(
+                ArenaTrade.account_id == account.id,
+                ArenaTrade.symbol == pos.symbol,
+                ArenaTrade.action == 'buy'
+            ).order_by(ArenaTrade.timestamp.desc()).first()
+            
+            original_rationale = entry_trade.rationale if entry_trade else "No original rationale recorded"
+            
+            time_held_minutes = 0
+            if pos.opened_at:
+                time_held_minutes = int((datetime.utcnow() - pos.opened_at).total_seconds() / 60)
+            
+            context_lines.append(f"CONTEXT: You currently hold {pos.symbol}.")
+            context_lines.append(f"  Entry Price: ${pos.entry_price:,.2f} | Current: ${current_price:,.2f} | PnL: ${unrealized_pnl:,.2f}")
+            context_lines.append(f"  Time Held: {time_held_minutes} min")
+            context_lines.append(f"  ORIGINAL THESIS: {original_rationale}")
+            context_lines.append("  TASK: Compare current market conditions to your original thesis. Has the thesis failed? If not, HOLD.")
+            context_lines.append("")
+        
+        return "\n".join(context_lines)
+    
+    def _build_user_message(self, observation: Dict[str, Any], account_summary: Dict[str, Any], current_prices: Dict[str, float], account: ArenaAccount = None) -> str:
         lines = []
+        
+        if account:
+            position_context = self._build_position_context(account, current_prices)
+            lines.append(position_context)
+            lines.append("")
         
         lines.append("=" * 60)
         lines.append("ARENA TRADING - YOUR ACCOUNT STATUS")
