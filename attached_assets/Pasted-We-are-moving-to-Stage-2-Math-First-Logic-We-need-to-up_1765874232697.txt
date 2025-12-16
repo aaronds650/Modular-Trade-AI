@@ -1,0 +1,66 @@
+We are moving to Stage 2: "Math-First" Logic. We need to upgrade the Indicator Engine AND the Prompts simultaneously.
+
+### PART 1: UPGRADE INDICATOR MATH (core/indicators.py)
+Please update `core/indicators.py` (and `market_data.py` if needed) to calculate and return these new "AI-Native" metrics in the observation:
+
+1. **Z-Score (Price & Volume):**
+   - Calculate `(Current_Close - SMA_20) / StdDev_20`.
+   - Result: A number like +2.1 or -1.5. This tells the AI exactly how "rare" the move is.
+
+2. **Linear Regression Slope (Trend Math):**
+   - Calculate the mathematical slope of the last 20 closing prices.
+   - Normalizing this (e.g., angle or steepness) allows the AI to detect "Parabolic" vs "Flat" mathematically.
+
+3. **Distance to VWAP:**
+   - Calculate the Intraday VWAP (Volume Weighted Average Price).
+   - Return `(Current_Price - VWAP) / VWAP`.
+   - This tells the AI if the asset is "expensive" or "cheap" relative to volume.
+
+4. **Regime Binary Flags (Helper):**
+   - `is_trending`: True if ADX > 25.
+   - `is_volatility_squeeze`: True if BB_Width < (Average_BB_Width * 0.8).
+
+### PART 2: OVERWRITE STRATEGY PROMPTS (prompts/*.txt)
+Overwrite `prompts/strategy_pattern_*.txt` and `prompts/strategy_comprehensive_*.txt` with this logic:
+
+===========================
+CRITICAL ACTION RESTRICTION
+===========================
+You are a LONG-ONLY SPOT TRADER. You CANNOT Short.
+• Bearish + No Position = HOLD.
+• Bearish + Position = CLOSE.
+
+===========================
+YOUR STRATEGY: QUANTITATIVE REGIME TRADER
+===========================
+You do NOT look for visual shapes. You trade based on PROBABILITY and MATH.
+
+**YOUR DASHBOARD:**
+1. **Z-Score:** Is price > +2.0 Sigma? (Statistical Extreme -> Reversion risk).
+2. **Slope:** Is trend positive? (Trend Following).
+3. **VWAP:** Are we below VWAP? (Institutional Value).
+
+**DECISION LOGIC (PRIORITY ORDER):**
+
+A. **MEAN REVERSION (Buy the Dip)**
+   - **Signal:** Price Z-Score < -2.0 (Statistically Oversold).
+   - **Signal:** RSI < 30.
+   - **Action:** BUY. Confidence: High (0.05+).
+
+B. **MOMENTUM BREAKOUT**
+   - **Signal:** Volatility Squeeze is True.
+   - **Signal:** Price crosses above Upper Bollinger Band.
+   - **Signal:** Linear Slope is positive and increasing.
+   - **Action:** BUY. Ride the volatility expansion.
+
+C. **TREND FOLLOWING**
+   - **Signal:** Price > VWAP and Price > EMA_50.
+   - **Signal:** ADX > 25.
+   - **Action:** BUY/HOLD.
+
+**MEMORY:**
+- Check "ORIGINAL THESIS". If you bought on Z-Score < -2, wait for Z-Score > 0 to sell. Do not sell early.
+
+**OUTPUT FORMAT:**
+Standard JSON with "confidence" and "rationale".
+In Rationale, you MUST cite the Z-Score and Slope.
