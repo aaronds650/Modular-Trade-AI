@@ -26,6 +26,7 @@ def create_app():
     from flask_cors import CORS
     from sqlalchemy import create_engine, text
     from datetime import datetime
+    from core.timezone_utils import format_mountain_time, get_mountain_time_str
     
     app = Flask(__name__)
     app.config['TEMPLATES_AUTO_RELOAD'] = False
@@ -310,7 +311,7 @@ def create_app():
                 recent_trades=recent_trades,
                 rationales=rationales,
                 summary=summary,
-                generated_at=datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')
+                generated_at=get_mountain_time_str()
             )
         finally:
             conn.close()
@@ -454,7 +455,7 @@ def create_app():
             for row in trade_history_results:
                 strategy_id = map_to_strategy_id(row[1], row[2])
                 trade_history.append({
-                    'timestamp': row[0].isoformat() if row[0] else None,
+                    'timestamp': format_mountain_time(row[0]) if row[0] else None,
                     'strategy_id': strategy_id,
                     'asset': row[3],
                     'action': row[4].upper() if row[4] else 'N/A',
@@ -479,7 +480,7 @@ def create_app():
             for row in decision_results:
                 strategy_id = map_to_strategy_id(row[1], row[2])
                 decision_log.append({
-                    'timestamp': row[0].isoformat() if row[0] else None,
+                    'timestamp': format_mountain_time(row[0]) if row[0] else None,
                     'strategy_id': strategy_id,
                     'rationale': row[3] or 'No rationale'
                 })
@@ -498,7 +499,7 @@ def create_app():
             
             pnl_by_timestamp = {}
             for row in pnl_results:
-                ts = row[0].isoformat() if row[0] else None
+                ts = format_mountain_time(row[0]) if row[0] else None
                 if ts not in pnl_by_timestamp:
                     pnl_by_timestamp[ts] = {'timestamp': ts}
                     for sid in STRATEGY_IDS:

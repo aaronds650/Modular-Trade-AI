@@ -3,6 +3,7 @@ from typing import Dict, Any, List, Optional
 from datetime import datetime
 
 from core.market_data import MarketDataFetcher
+from core.timezone_utils import get_mountain_time_str
 from core.indicators import TechnicalIndicators
 from core.coingecko import CoinGeckoFetcher
 from core.news_sentiment import NewsSentimentFetcher
@@ -21,7 +22,7 @@ class ObservationBuilder:
         symbols = symbols or config.TRADING_SYMBOLS
         
         observation = {
-            'timestamp': datetime.utcnow().isoformat(),
+            'timestamp': get_mountain_time_str(),
             'market_structure': self._get_market_structure(),
             'on_chain_metrics': self._get_on_chain_metrics(),
             'news_sentiment': self._get_news_sentiment(),
