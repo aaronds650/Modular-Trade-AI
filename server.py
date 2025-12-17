@@ -23,11 +23,14 @@ def shutdown_handler(signum=None, frame=None):
 def create_app():
     """Create and configure the Flask application."""
     from flask import Flask, render_template
+    from flask_cors import CORS
     from sqlalchemy import create_engine, text
     from datetime import datetime
     
     app = Flask(__name__)
     app.config['TEMPLATES_AUTO_RELOAD'] = False
+    
+    CORS(app, origins="*")
     
     def get_db_connection():
         database_url = os.getenv('DATABASE_URL')
