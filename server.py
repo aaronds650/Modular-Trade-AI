@@ -245,7 +245,7 @@ def create_app():
                     'unrealized_pnl': unrealized_pnl,
                     'pnl_pct': pnl_pct,
                     'confidence': row[9] or 0,
-                    'opened_at': row[8].strftime('%Y-%m-%d %H:%M') if row[8] else 'N/A'
+                    'opened_at': format_mountain_time(row[8]) if row[8] else 'N/A'
                 })
             
             recent_trades_results = conn.execute(text("""
@@ -278,7 +278,7 @@ def create_app():
                     rationale = rationale[:117] + '...'
                 
                 recent_trades.append({
-                    'timestamp': row[0].strftime('%Y-%m-%d %H:%M:%S') if row[0] else 'N/A',
+                    'timestamp': format_mountain_time(row[0]) if row[0] else 'N/A',
                     'agent': row[1],
                     'strategy': row[2],
                     'symbol': row[3],
