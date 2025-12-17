@@ -6,6 +6,7 @@ import os
 from datetime import datetime, timedelta
 from flask import Flask, render_template
 from sqlalchemy import create_engine, text
+from core.timezone_utils import format_mountain_time, get_mountain_time_str
 
 app = Flask(__name__)
 app.config['TEMPLATES_AUTO_RELOAD'] = True
@@ -37,7 +38,7 @@ def dashboard():
             agents=agent_performance,
             rationales=rationale_feed,
             summary=summary,
-            generated_at=datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')
+            generated_at=get_mountain_time_str()
         )
     finally:
         conn.close()
@@ -59,8 +60,8 @@ def get_runtime_status(conn):
     
     return {
         'status': 'RUNNING',
-        'started': result[0].strftime('%Y-%m-%d %H:%M:%S UTC') if result[0] else 'N/A',
-        'last_cycle': result[1].strftime('%Y-%m-%d %H:%M:%S UTC') if result[1] else 'N/A',
+        'started': format_mountain_time(result[0]) if result[0] else 'N/A',
+        'last_cycle': format_mountain_time(result[1]) if result[1] else 'N/A',
         'interval': 15,
         'cycles': result[2] or 0,
         'errors_3h': error_count or 0

@@ -1,6 +1,7 @@
 import os
 import threading
 from datetime import datetime
+from core.timezone_utils import get_mountain_time_str
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from apscheduler.events import EVENT_JOB_EXECUTED, EVENT_JOB_ERROR, EVENT_JOB_MISSED
@@ -71,7 +72,7 @@ class TradingScheduler:
         
         try:
             print(f"\n{'='*60}")
-            print(f"Starting trading cycle at {datetime.utcnow()}")
+            print(f"Starting trading cycle at {get_mountain_time_str()}")
             print(f"{'='*60}")
             
             for agent in self.agents:
@@ -82,7 +83,7 @@ class TradingScheduler:
                     print(f"Error running agent {agent.name}: {e}")
             
             print(f"\n{'='*60}")
-            print(f"Trading cycle completed at {datetime.utcnow()}")
+            print(f"Trading cycle completed at {get_mountain_time_str()}")
             print(f"{'='*60}")
             
         finally:

@@ -2,6 +2,7 @@ import os
 import json
 from datetime import datetime
 from typing import Dict, Optional, Any
+from core.timezone_utils import get_mountain_time_str
 
 import config
 from models.grok_api import GrokWrapper
@@ -68,7 +69,7 @@ Rules:
 """
     
     def run_cycle(self) -> Dict[str, Any]:
-        print(f"\n[{self.name.upper()}] Starting trading cycle at {datetime.utcnow()}")
+        print(f"\n[{self.name.upper()}] Starting trading cycle at {get_mountain_time_str()}")
         
         try:
             observation = self._gather_observation()

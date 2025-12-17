@@ -3,6 +3,7 @@ Arena Runner - Main orchestrator for the paper trading competition.
 """
 import os
 from datetime import datetime
+from core.timezone_utils import get_mountain_time_str
 from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session
 
@@ -88,7 +89,7 @@ class ArenaRunner:
     
     def run_trading_cycle(self):
         print("\n" + "=" * 80)
-        print(f" ARENA TRADING CYCLE - {datetime.utcnow().isoformat()}")
+        print(f" ARENA TRADING CYCLE - {get_mountain_time_str()}")
         print("=" * 80)
         
         if not self.agents:

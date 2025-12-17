@@ -6,6 +6,7 @@ import os
 import json
 from datetime import datetime, timedelta
 from sqlalchemy import create_engine, text
+from core.timezone_utils import format_mountain_time, get_mountain_time_str
 
 def run_audit():
     database_url = os.getenv('DATABASE_URL')
@@ -17,7 +18,7 @@ def run_audit():
     conn = engine.connect()
     
     audit_data = {
-        'generated_at': datetime.utcnow().isoformat(),
+        'generated_at': get_mountain_time_str(),
         'audit_period': '24 hours',
         'sections': {}
     }
@@ -42,7 +43,7 @@ def run_audit():
         rationale_log = []
         for row in rationale_results:
             rationale_log.append({
-                'timestamp': row[0].isoformat() if row[0] else None,
+                'timestamp': format_mountain_time(row[0]) if row[0] else None,
                 'agent_name': f"{row[1]}_{row[2]}",
                 'action': row[3].upper() if row[3] else 'N/A',
                 'symbol': row[4] or 'N/A',
@@ -149,7 +150,7 @@ def run_audit():
             computed_size = float(row[6]) if row[6] else (size * price)
             
             sizing_log.append({
-                'timestamp': row[0].isoformat() if row[0] else None,
+                'timestamp': format_mountain_time(row[0]) if row[0] else None,
                 'agent_name': f"{row[1]}_{row[2]}",
                 'action': row[3].upper() if row[3] else 'N/A',
                 'symbol': row[4] or 'N/A',
@@ -188,7 +189,7 @@ def run_audit():
             stale_positions.append({
                 'agent_name': f"{row[0]}_{row[1]}",
                 'symbol': row[2],
-                'opened_at': row[3].isoformat() if row[3] else None,
+                'opened_at': format_mountain_time(row[3]) if row[3] else None,
                 'hours_held': round(float(row[4]), 2) if row[4] else 0,
                 'size': float(row[5]) if row[5] else 0,
                 'entry_price': float(row[6]) if row[6] else 0,

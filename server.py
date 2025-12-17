@@ -90,8 +90,8 @@ def create_app():
             
             runtime = {
                 'status': 'RUNNING',
-                'started': result[0].strftime('%Y-%m-%d %H:%M:%S UTC') if result[0] else 'N/A',
-                'last_cycle': result[1].strftime('%Y-%m-%d %H:%M:%S UTC') if result[1] else 'N/A',
+                'started': format_mountain_time(result[0]) if result[0] else 'N/A',
+                'last_cycle': format_mountain_time(result[1]) if result[1] else 'N/A',
                 'interval': 15,
                 'cycles': result[2] or 0,
                 'errors_3h': error_count or 0
