@@ -337,6 +337,11 @@ def create_app():
             return f"{mapped_agent}_{strategy_name}"
         
         try:
+            # Get cycle count for holds calculation (same as internal dashboard)
+            cycle_count = conn.execute(text("""
+                SELECT COUNT(DISTINCT DATE_TRUNC('minute', timestamp)) FROM arena_snapshots
+            """)).fetchone()[0] or 1
+            
             # 1. LEADERBOARD - All 7 strategies with required fields
             account_results = conn.execute(text("""
                 SELECT 
@@ -357,27 +362,29 @@ def create_app():
                     account_id,
                     COUNT(*) as total_trades,
                     SUM(CASE WHEN action = 'buy' THEN 1 ELSE 0 END) as buys,
-                    SUM(CASE WHEN action IN ('sell', 'close') THEN 1 ELSE 0 END) as sells,
-                    SUM(CASE WHEN action = 'hold' THEN 1 ELSE 0 END) as holds
+                    SUM(CASE WHEN action IN ('sell', 'close') THEN 1 ELSE 0 END) as sells
                 FROM arena_trades
+                WHERE action != 'hold'
                 GROUP BY account_id
             """)).fetchall()
-            trade_count_map = {row[0]: {'trades': row[1], 'buys': row[2], 'sells': row[3], 'holds': row[4]} for row in trade_counts}
+            trade_count_map = {row[0]: {'trades': row[1], 'buys': row[2], 'sells': row[3]} for row in trade_counts}
             
             leaderboard_map = {}
             for row in account_results:
                 account_id = row[0]
                 strategy_id = map_to_strategy_id(row[1], row[2])
-                counts = trade_count_map.get(account_id, {'trades': 0, 'buys': 0, 'sells': 0, 'holds': 0})
+                counts = trade_count_map.get(account_id, {'trades': 0, 'buys': 0, 'sells': 0})
+                total_trades = counts['trades'] or 0
+                holds = max(0, cycle_count - total_trades)
                 leaderboard_map[strategy_id] = {
                     'strategy_id': strategy_id,
                     'cash_balance': float(row[4]) if row[4] else 10000.0,
                     'total_value': float(row[5]) if row[5] else 10000.0,
                     'return_pct': float(row[6]) if row[6] else 0.0,
-                    'trades': counts['trades'] or 0,
+                    'trades': total_trades,
                     'buys': counts['buys'] or 0,
                     'sells': counts['sells'] or 0,
-                    'holds': counts['holds'] or 0
+                    'holds': holds
                 }
             
             leaderboard = []
