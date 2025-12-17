@@ -94,7 +94,18 @@ class PaperTradingEngine:
         computed_notional = decision.get('computed_notional')
         
         if action == 'hold':
-            return True, "Holding - no action taken", None
+            hold_trade = ArenaTrade(
+                account_id=account.id,
+                symbol=symbol or 'N/A',
+                action='hold',
+                size=0,
+                entry_price=0,
+                rationale=rationale or 'No rationale provided',
+                confidence=confidence
+            )
+            self.session.add(hold_trade)
+            self.session.commit()
+            return True, "Holding - no action taken", hold_trade
         
         if account.is_failed:
             return False, f"Account {account.agent_id} has failed and cannot trade", None
