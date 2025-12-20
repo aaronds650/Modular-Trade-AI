@@ -1,0 +1,216 @@
+{
+  "generated_at": "2025-12-20T17:46:09.765698",
+  "audit_period": "72 hours",
+  "trade_history": [
+    {
+      "agent": "Gemini_Comprehensive",
+      "symbol": "DOGE/USDT",
+      "entry_time": null,
+      "exit_time": "2025-12-20T17:45:55.186144",
+      "entry_price": 0,
+      "exit_price": 0.1321,
+      "pnl": 13.401866627802926,
+      "duration_minutes": null,
+      "exit_rationale": "Original thesis: Z-Score: -2.30\u03c3 (extreme oversold), Slope: -0.04%/bar. Current: Z-Score: 0.55\u03c3, Slope: 0.00%. The oversold condition has reversed, and the slope is flat. Thesis failed. Closing position."
+    },
+    {
+      "agent": "ChatGPT_Pattern",
+      "symbol": "DOGE/USDT",
+      "entry_time": null,
+      "exit_time": "2025-12-20T17:45:53.466114",
+      "entry_price": 0,
+      "exit_price": 0.1321,
+      "pnl": 10.733806706740332,
+      "duration_minutes": null,
+      "exit_rationale": "The original thesis for DOGE/USDT was based on an oversold condition with a Z-Score of -2.30\u03c3 and an RSI of 8.06, expecting a mean reversion. However, the position has been held for over 12 hours, and the current Z-Score is 0.55\u03c3, indicating that the price has reverted to the mean without further upside. Additionally, the trend slope is 0.00%, suggesting a flat market. As per the Persistence Trap Rule, it's prudent to close the position to free up capital."
+    },
+    {
+      "agent": "ChatGPT_Comprehensive",
+      "symbol": "DOGE/USDT",
+      "entry_time": null,
+      "exit_time": "2025-12-20T17:45:47.950551",
+      "entry_price": 0,
+      "exit_price": 0.1321,
+      "pnl": 13.414517218421073,
+      "duration_minutes": null,
+      "exit_rationale": "The original mean reversion thesis has failed to materialize as expected. The trend slope is flat at 0.00% and ADX is below 20, indicating a ranging market with no clear directional bias. The position has been held for over 12 hours without significant movement, triggering the persistence trap rule for capital velocity."
+    }
+  ],
+  "skittish_trades": [],
+  "indicator_accuracy": {
+    "recent_observations": [],
+    "account_values": [
+      {
+        "agent": "Grok_Comprehensive",
+        "starting_balance": 10000.0,
+        "cash": 9088.529203817207,
+        "total_value": 9988.382591484,
+        "net_pnl": -11.62
+      },
+      {
+        "agent": "Grok_Pattern",
+        "starting_balance": 10000.0,
+        "cash": 9094.221487064737,
+        "total_value": 9994.638466512883,
+        "net_pnl": -5.36
+      },
+      {
+        "agent": "Grok_Ichimoku",
+        "starting_balance": 10000.0,
+        "cash": 9604.091202017518,
+        "total_value": 10004.67853037368,
+        "net_pnl": 4.68
+      },
+      {
+        "agent": "ChatGPT_Comprehensive",
+        "starting_balance": 10000.0,
+        "cash": 10006.341734676977,
+        "total_value": 9999.143682328926,
+        "net_pnl": -0.86
+      },
+      {
+        "agent": "ChatGPT_Pattern",
+        "starting_balance": 10000.0,
+        "cash": 10005.902929990278,
+        "total_value": 10000.143311413556,
+        "net_pnl": 0.14
+      },
+      {
+        "agent": "Gemini_Comprehensive",
+        "starting_balance": 10000.0,
+        "cash": 10006.899727921696,
+        "total_value": 9999.708463713096,
+        "net_pnl": -0.29
+      },
+      {
+        "agent": "Gemini_Pattern",
+        "starting_balance": 10000.0,
+        "cash": 9294.181954930327,
+        "total_value": 9998.148470200513,
+        "net_pnl": -1.85
+      }
+    ],
+    "open_positions": [
+      {
+        "agent": "Grok_Comprehensive",
+        "symbol": "DOT/USDT",
+        "size": 490.1872693350564,
+        "entry_price": 1.8339,
+        "current_price": 1.8339,
+        "unrealized_pnl": 0
+      },
+      {
+        "agent": "Grok_Pattern",
+        "symbol": "DOT/USDT",
+        "size": 490.4942810328586,
+        "entry_price": 1.8339,
+        "current_price": 1.8339,
+        "unrealized_pnl": 0
+      },
+      {
+        "agent": "Grok_Ichimoku",
+        "symbol": "BTC/USDT",
+        "size": 0.004537958615197174,
+        "entry_price": 88186.6,
+        "current_price": 88186.6,
+        "unrealized_pnl": 0
+      },
+      {
+        "agent": "Gemini_Pattern",
+        "symbol": "DOGE/USDT",
+        "size": 5372.559835687904,
+        "entry_price": 0.13022,
+        "current_price": 0.1321,
+        "unrealized_pnl": 10.10041249109322
+      }
+    ]
+  },
+  "hold_to_buy_gap": {
+    "ChatGPT_Comprehensive": {
+      "buys": 0,
+      "sells": 1,
+      "holds": 20,
+      "hold_to_buy_ratio": Infinity,
+      "cycle_count": 21
+    },
+    "ChatGPT_Pattern": {
+      "buys": 0,
+      "sells": 1,
+      "holds": 20,
+      "hold_to_buy_ratio": Infinity,
+      "cycle_count": 21
+    },
+    "Gemini_Comprehensive": {
+      "buys": 0,
+      "sells": 1,
+      "holds": 20,
+      "hold_to_buy_ratio": Infinity,
+      "cycle_count": 21
+    },
+    "Grok_Comprehensive": {
+      "buys": 1,
+      "sells": 0,
+      "holds": 20,
+      "hold_to_buy_ratio": 20.0,
+      "cycle_count": 21
+    },
+    "Grok_Ichimoku": {
+      "buys": 1,
+      "sells": 0,
+      "holds": 20,
+      "hold_to_buy_ratio": 20.0,
+      "cycle_count": 21
+    },
+    "Grok_Pattern": {
+      "buys": 1,
+      "sells": 0,
+      "holds": 20,
+      "hold_to_buy_ratio": 20.0,
+      "cycle_count": 21
+    }
+  },
+  "confidence_distribution": {
+    "ChatGPT_Comprehensive": {
+      "avg_confidence": 0.0625,
+      "min_confidence": 0.04,
+      "max_confidence": 0.1,
+      "trade_count": 4
+    },
+    "Grok_Ichimoku": {
+      "avg_confidence": 0.0367,
+      "min_confidence": 0.03,
+      "max_confidence": 0.04,
+      "trade_count": 3
+    },
+    "Gemini_Pattern": {
+      "avg_confidence": 0.06,
+      "min_confidence": 0.05,
+      "max_confidence": 0.07,
+      "trade_count": 2
+    },
+    "Grok_Pattern": {
+      "avg_confidence": 0.054,
+      "min_confidence": 0.04,
+      "max_confidence": 0.09,
+      "trade_count": 5
+    },
+    "ChatGPT_Pattern": {
+      "avg_confidence": 0.065,
+      "min_confidence": 0.05,
+      "max_confidence": 0.08,
+      "trade_count": 2
+    },
+    "Gemini_Comprehensive": {
+      "avg_confidence": 0.075,
+      "min_confidence": 0.05,
+      "max_confidence": 0.0999,
+      "trade_count": 2
+    },
+    "Grok_Comprehensive": {
+      "avg_confidence": 0.0517,
+      "min_confidence": 0.04,
+      "max_confidence": 0.09,
+      "trade_count": 6
+    }
+  }
+}
