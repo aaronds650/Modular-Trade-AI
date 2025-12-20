@@ -65,21 +65,6 @@ class TradeValidator:
         if action == 'close' and not has_position:
             errors.append(f"Cannot close {symbol}: no open position exists.")
         
-        if action == 'buy' and size and symbol:
-            current_price = self._get_current_price(symbol)
-            if current_price:
-                proposed_trade_value = size * current_price
-                existing_exposure = self._calculate_existing_exposure()
-                total_exposure = existing_exposure + proposed_trade_value
-                max_exposure = self.total_account_value * config.MAX_POSITION_PERCENT
-                
-                if total_exposure > max_exposure:
-                    errors.append(
-                        f"Total exposure ${total_exposure:.2f} would exceed max allowed "
-                        f"${max_exposure:.2f} (10% of account). "
-                        f"Current exposure: ${existing_exposure:.2f}, "
-                        f"Proposed trade: ${proposed_trade_value:.2f}"
-                    )
         
         if action == 'buy' and config.REQUIRE_STOP_LOSS:
             if stop_loss is None:

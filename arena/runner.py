@@ -127,6 +127,7 @@ class ArenaRunner:
         self.evaluator.print_leaderboard(current_prices)
     
     def _process_agent(self, agent: Dict[str, Any], observation: Dict[str, Any], current_prices: Dict[str, float]):
+        """Process agent with FULL SWEEP logic - keep trading until cash < $1,500 or max positions reached."""
         agent_id = agent['id']
         account = self.session.query(ArenaAccount).filter_by(agent_id=agent_id).first()
         
@@ -139,70 +140,113 @@ class ArenaRunner:
         
         print(f"\n[{agent_id}]")
         
-        summary = self.paper_engine.get_account_summary(account, current_prices)
+        MIN_CASH_FOR_TRADE = 1500.0
+        MAX_POSITIONS = 6
+        MAX_QUERIES_PER_CYCLE = 6
         
-        user_message = self._build_user_message(observation, summary, current_prices, account)
+        queries_made = 0
+        trades_executed = 0
+        consecutive_holds = 0
         
-        try:
-            decision = agent['llm'].generate(agent['system_prompt'], user_message)
+        while queries_made < MAX_QUERIES_PER_CYCLE:
+            self.session.refresh(account)
+            summary = self.paper_engine.get_account_summary(account, current_prices)
             
-            if decision is None:
-                print(f"  Invalid LLM response - defaulting to hold")
-                decision = {'action': 'hold', 'rationale': 'Invalid LLM response'}
+            current_cash = summary['current_balance']
+            num_positions = len(summary['positions'])
             
-            rationale = decision.get('rationale', 'No rationale provided')
+            if current_cash < MIN_CASH_FOR_TRADE:
+                if queries_made == 0:
+                    print(f"  Cash ${current_cash:,.2f} < ${MIN_CASH_FOR_TRADE:,.2f} minimum - fully deployed")
+                else:
+                    print(f"  Fully deployed: Cash ${current_cash:,.2f}, {num_positions} positions")
+                break
             
-            print(f"  Decision: {decision.get('action', 'hold').upper()}", end="")
-            if decision.get('symbol'):
-                print(f" {decision.get('symbol')}", end="")
-            if decision.get('confidence'):
-                print(f" (conf: {decision.get('confidence')})", end="")
-            print()
-            print(f"  Rationale: {rationale[:100]}..." if len(rationale) > 100 else f"  Rationale: {rationale}")
+            if num_positions >= MAX_POSITIONS:
+                if queries_made == 0:
+                    print(f"  Already at max {MAX_POSITIONS} positions - fully deployed")
+                break
             
-            total_value = summary['total_value']
-            positions = summary['positions']
-            validator = TradeValidator(total_value, positions, current_prices)
-            is_valid, errors, modified_decision = validator.validate(decision)
+            if consecutive_holds >= 2:
+                print(f"  Agent chose HOLD twice - stopping scan")
+                break
             
-            if not is_valid:
-                rejection_reason = '; '.join(errors)
-                print(f"  Validation failed: {rejection_reason}")
-                print(f"  Forced HOLD due to: {rejection_reason[:80]}...")
+            user_message = self._build_user_message(observation, summary, current_prices, account)
+            
+            try:
+                queries_made += 1
+                decision = agent['llm'].generate(agent['system_prompt'], user_message)
                 
-                rejected_trade = ArenaTrade(
-                    account_id=account.id,
-                    agent_id=account.agent_id,
-                    agent_name=account.agent_name,
-                    strategy_name=account.strategy_name,
-                    action='hold',
-                    symbol=decision.get('symbol', 'N/A') or 'N/A',
-                    side='none',
-                    size=0,
-                    entry_price=0,
-                    fee=0,
-                    pnl=0,
-                    balance_before=account.current_balance,
-                    balance_after=account.current_balance,
-                    rationale=f"REJECTED: {rationale}",
-                    confidence=decision.get('confidence'),
-                    rejection_reason=rejection_reason
+                if decision is None:
+                    print(f"  Query {queries_made}: Invalid LLM response - stopping")
+                    break
+                
+                action = decision.get('action', 'hold').lower()
+                rationale = decision.get('rationale', 'No rationale provided')
+                
+                print(f"  Query {queries_made}: {action.upper()}", end="")
+                if decision.get('symbol'):
+                    print(f" {decision.get('symbol')}", end="")
+                if decision.get('confidence'):
+                    print(f" (conf: {decision.get('confidence')})", end="")
+                print()
+                
+                if action == 'hold':
+                    consecutive_holds += 1
+                    print(f"    Rationale: {rationale[:80]}..." if len(rationale) > 80 else f"    Rationale: {rationale}")
+                    continue
+                
+                consecutive_holds = 0
+                
+                total_value = summary['total_value']
+                positions = summary['positions']
+                validator = TradeValidator(total_value, positions, current_prices)
+                is_valid, errors, modified_decision = validator.validate(decision)
+                
+                if not is_valid:
+                    rejection_reason = '; '.join(errors)
+                    print(f"    Validation failed: {rejection_reason[:60]}...")
+                    
+                    rejected_trade = ArenaTrade(
+                        account_id=account.id,
+                        agent_id=account.agent_id,
+                        agent_name=account.agent_name,
+                        strategy_name=account.strategy_name,
+                        action='hold',
+                        symbol=decision.get('symbol', 'N/A') or 'N/A',
+                        side='none',
+                        size=0,
+                        entry_price=0,
+                        fee=0,
+                        pnl=0,
+                        balance_before=account.current_balance,
+                        balance_after=account.current_balance,
+                        rationale=f"REJECTED: {rationale}",
+                        confidence=decision.get('confidence'),
+                        rejection_reason=rejection_reason
+                    )
+                    self.session.add(rejected_trade)
+                    self.session.commit()
+                    continue
+                
+                success, msg, trade = self.paper_engine.execute_trade(
+                    account, modified_decision, current_prices, rationale
                 )
-                self.session.add(rejected_trade)
-                self.session.commit()
-                return
-            
-            success, msg, trade = self.paper_engine.execute_trade(
-                account, modified_decision, current_prices, rationale
-            )
-            
-            if success:
-                print(f"  Executed: {msg}")
-            else:
-                print(f"  Failed: {msg}")
                 
-        except Exception as e:
-            print(f"  Error: {str(e)}")
+                if success:
+                    trades_executed += 1
+                    print(f"    Executed: {msg}")
+                    print(f"    Rationale: {rationale[:60]}..." if len(rationale) > 60 else f"    Rationale: {rationale}")
+                else:
+                    print(f"    Failed: {msg}")
+                    break
+                    
+            except Exception as e:
+                print(f"    Error: {str(e)}")
+                break
+        
+        if trades_executed > 0:
+            print(f"  Summary: {trades_executed} trade(s) executed this cycle")
     
     def _build_position_context(self, account: ArenaAccount, current_prices: Dict[str, float]) -> str:
         """Build context string about current positions with original rationale."""

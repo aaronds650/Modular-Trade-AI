@@ -5,9 +5,9 @@ Implements confidence-weighted position sizing with minimum trade enforcement.
 from typing import Dict, Any, Tuple, Optional
 
 
-MINIMUM_TRADE_PERCENT = 0.01
-MINIMUM_TRADE_USD = 100.0
-MAXIMUM_TRADE_PERCENT = 0.10
+MINIMUM_TRADE_PERCENT = 0.15
+MINIMUM_TRADE_USD = 1500.0
+MAXIMUM_TRADE_PERCENT = 0.35
 
 
 def calculate_position_size(
@@ -36,7 +36,8 @@ def calculate_position_size(
     
     base_notional = account_value * confidence
     
-    if base_notional < min_notional:
+    EPSILON = 0.001
+    if base_notional < min_notional - EPSILON:
         min_confidence_needed = min_notional / account_value
         return 0.0, 0.0, f"Confidence {confidence:.2f} too low. Need {min_confidence_needed:.2f} to meet min trade size ${min_notional:.2f}"
     

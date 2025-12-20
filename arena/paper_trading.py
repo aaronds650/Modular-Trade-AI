@@ -333,8 +333,11 @@ class PaperTradingEngine:
         account: ArenaAccount,
         current_prices: Dict[str, float]
     ) -> List[ArenaTrade]:
+        """Check for automatic exits: stop-loss, take-profit, and 3% hard stop."""
         positions = self.session.query(ArenaPosition).filter_by(account_id=account.id).all()
         triggered_trades = []
+        
+        HARD_STOP_PERCENT = 0.03
         
         for position in positions:
             current_price = current_prices.get(position.symbol)
@@ -344,7 +347,11 @@ class PaperTradingEngine:
             triggered = False
             reason = ""
             
-            if position.stop_loss and current_price <= position.stop_loss:
+            loss_percent = (position.entry_price - current_price) / position.entry_price
+            if loss_percent >= HARD_STOP_PERCENT:
+                triggered = True
+                reason = f"3% HARD STOP triggered (loss: {loss_percent*100:.1f}%) at ${current_price:,.2f}"
+            elif position.stop_loss and current_price <= position.stop_loss:
                 triggered = True
                 reason = f"Stop-loss triggered at ${current_price:,.2f}"
             elif position.take_profit and current_price >= position.take_profit:

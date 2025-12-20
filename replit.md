@@ -71,14 +71,23 @@ Paper trading competition between 7 AI agents:
 - No stablecoins - agents may trade any of these based on conviction and signals
 - Note: TRX, MATIC, SHIB, LTC removed (not available on Kraken)
 
+### Full Deployment Mandate (Active)
+- **Minimum Trade:** 15% of equity (~$1,500)
+- **Maximum Trade:** 35% of equity (~$3,500)
+- **Target:** Hold 3-6 positions simultaneously
+- **Full Sweep:** Agents query up to 6 times per cycle until cash < $1,500
+- **Exit Rules:** Slope turns negative, Z-Score > 0, or 3% hard stop
+- **RSI > 70 is NOT a sell signal** (momentum in crypto)
+
 ### Risk Parameters
-- Max 10% of account value per trade
+- Max 35% of account value per trade
 - One position per symbol at a time
 - Stop-loss required for buy/sell orders
+- 3% hard stop enforced at engine level
 - No shorting allowed
 
 ### Scheduling
-- Runs every 10 minutes
+- Runs every 15 minutes
 - Executes immediately on startup
 
 ### Observation Data Sources
