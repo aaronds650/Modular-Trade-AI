@@ -1,0 +1,45 @@
+CRITICAL CODE REPAIR: MARK-TO-MARKET LOOP & TRADE HISTORY
+
+I have identified two specific logic failures in the engine that are causing "Stale Data" on the dashboard and "Missing Data" in the logs. You need to apply the following fixes immediately.
+
+**1. FIX "FROZEN PRICES" (Mark-to-Market Loop)**
+   - **File:** `arena_runner.py`
+   - **Issue:** Prices are currently only updated inside `_process_agent` as a side effect. If an agent skips a turn or fails, their portfolio value freezes.
+   - **The Fix:** In `run_trading_cycle`, immediately after `current_prices` are fetched and BEFORE iterating through agents, insert this **Universal Update Loop**:
+     ```python
+     print("\nUpdating mark-to-market values for all open positions...")
+     all_positions = self.session.query(ArenaPosition).filter_by(is_open=True).all()
+     updates_count = 0
+     for pos in all_positions:
+         if pos.symbol in current_prices:
+             new_price = current_prices[pos.symbol]
+             pos.current_price = new_price
+             # Recalculate PnL dynamically
+             if pos.side == 'long':
+                 pos.unrealized_pnl = (new_price - pos.entry_price) * pos.size
+             else:
+                 pos.unrealized_pnl = (pos.entry_price - new_price) * pos.size
+             updates_count += 1
+     self.session.commit()
+     print(f"  > Updated {updates_count} positions to live market prices.")
+     ```
+
+**2. FIX "ZERO QUANTITY" LOGS (Race Condition)**
+   - **File:** `arena/paper_trading.py`
+   - **Function:** `_execute_close` (and `_execute_sell` if applicable).
+   - **Issue:** The code deletes the `position` object from the session *before* creating the `ArenaTrade` log. This results in `size=0` in the history table.
+   - **The Fix:** Capture the size into a local variable *before* the delete operation.
+     ```python
+     # OLD LOGIC:
+     # self.session.delete(position)
+     # trade = ArenaTrade(..., size=position.size, ...)
+     
+     # NEW LOGIC:
+     final_size = position.size  # <--- Capture this first
+     self.session.delete(position)
+     trade = ArenaTrade(..., size=final_size, ...) # <--- Use the variable
+     ```
+
+**VERIFICATION:**
+Apply these changes and then force a restart of the `run_trading_cycle`.
+Print the `Current Price` of Grok's SOL position from the database. It must match the live market price, not the entry price.

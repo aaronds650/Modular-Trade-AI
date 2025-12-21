@@ -9,7 +9,6 @@ from sqlalchemy.orm import Session
 from database.models import ArenaAccount, ArenaPosition, ArenaTrade, ArenaSnapshot
 import config
 
-
 class PaperTradingEngine:
     def __init__(self, db_session: Session):
         self.session = db_session
@@ -33,6 +32,24 @@ class PaperTradingEngine:
         
         return account
     
+    def mark_to_market_all_positions(self, current_prices: Dict[str, float]) -> int:
+        """Update all open positions with current market prices before any agent processing."""
+        all_positions = self.session.query(ArenaPosition).all()
+        updates_count = 0
+        
+        for pos in all_positions:
+            if pos.symbol in current_prices:
+                new_price = current_prices[pos.symbol]
+                pos.current_price = new_price
+                if pos.side == 'long':
+                    pos.unrealized_pnl = (new_price - pos.entry_price) * pos.size
+                else:
+                    pos.unrealized_pnl = (pos.entry_price - new_price) * pos.size
+                updates_count += 1
+        
+        self.session.commit()
+        return updates_count
+
     def get_account_summary(self, account: ArenaAccount, current_prices: Dict[str, float]) -> Dict[str, Any]:
         positions = self.session.query(ArenaPosition).filter_by(account_id=account.id).all()
         
@@ -229,19 +246,17 @@ class PaperTradingEngine:
         
         sell_size = min(size, position.size) if size > 0 else position.size
         
-        proceeds = sell_size * price
+        final_size = sell_size
+        final_entry_price = position.entry_price
+        
+        proceeds = final_size * price
         fee = proceeds * self.fee_percent
         net_proceeds = proceeds - fee
         
-        pnl = (price - position.entry_price) * sell_size - fee
+        pnl = (price - final_entry_price) * final_size - fee
         
         balance_before = account.current_balance
         account.current_balance += net_proceeds
-        
-        if sell_size >= position.size:
-            self.session.delete(position)
-        else:
-            position.size -= sell_size
         
         trade = ArenaTrade(
             account_id=account.id,
@@ -251,8 +266,8 @@ class PaperTradingEngine:
             action='sell',
             symbol=symbol,
             side='long',
-            size=sell_size,
-            entry_price=position.entry_price,
+            size=final_size,
+            entry_price=final_entry_price,
             exit_price=price,
             fee=fee,
             pnl=pnl,
@@ -263,6 +278,12 @@ class PaperTradingEngine:
             computed_position_size=computed_notional
         )
         self.session.add(trade)
+        
+        if sell_size >= position.size:
+            self.session.delete(position)
+        else:
+            position.size -= sell_size
+        
         self.session.commit()
         
         return True, f"SELL {sell_size:.6f} {symbol} @ ${price:,.2f} (PnL: ${pnl:,.2f})", trade
@@ -291,11 +312,16 @@ class PaperTradingEngine:
         for position in positions:
             pos_price = price if symbol else position.current_price or position.entry_price
             
-            proceeds = position.size * pos_price
+            final_size = position.size
+            final_entry_price = position.entry_price
+            final_symbol = position.symbol
+            final_side = position.side
+            
+            proceeds = final_size * pos_price
             fee = proceeds * self.fee_percent
             net_proceeds = proceeds - fee
             
-            pnl = (pos_price - position.entry_price) * position.size - fee
+            pnl = (pos_price - final_entry_price) * final_size - fee
             total_pnl += pnl
             
             balance_before = account.current_balance
@@ -307,10 +333,10 @@ class PaperTradingEngine:
                 agent_name=account.agent_name,
                 strategy_name=account.strategy_name,
                 action='close',
-                symbol=position.symbol,
-                side=position.side,
-                size=position.size,
-                entry_price=position.entry_price,
+                symbol=final_symbol,
+                side=final_side,
+                size=final_size,
+                entry_price=final_entry_price,
                 exit_price=pos_price,
                 fee=fee,
                 pnl=pnl,

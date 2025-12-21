@@ -108,6 +108,10 @@ class ArenaRunner:
         
         print(f"Current prices: {', '.join(f'{s}: ${p:,.2f}' for s, p in current_prices.items())}")
         
+        print("\nUpdating mark-to-market values for all open positions...")
+        updates_count = self.paper_engine.mark_to_market_all_positions(current_prices)
+        print(f"  > Updated {updates_count} positions to live market prices.")
+        
         print("\nChecking stop-loss/take-profit triggers...")
         for agent in self.agents:
             self.paper_engine.check_stop_loss_take_profit(agent['account'], current_prices)
