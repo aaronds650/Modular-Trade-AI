@@ -38,9 +38,11 @@ class PerformanceEvaluator:
         sharpe_ratio = self._calculate_sharpe_ratio(snapshots, total_value)
         
         total_trades = len(trades)
-        winning_trades = len([t for t in trades if t.pnl > 0])
-        losing_trades = len([t for t in trades if t.pnl < 0])
-        win_rate = (winning_trades / total_trades * 100) if total_trades > 0 else 0
+        closed_trades = [t for t in trades if t.action in ('sell', 'close')]
+        total_closed = len(closed_trades)
+        winning_trades = len([t for t in closed_trades if t.pnl > 0])
+        losing_trades = len([t for t in closed_trades if t.pnl < 0])
+        win_rate = (winning_trades / total_closed * 100) if total_closed > 0 else 0
         
         total_pnl = sum(t.pnl for t in trades)
         
