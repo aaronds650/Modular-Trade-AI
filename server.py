@@ -546,6 +546,88 @@ def create_app():
         finally:
             conn.close()
     
+    @app.route('/debug/audit/<agent_id>')
+    def debug_audit(agent_id):
+        conn = get_db_connection()
+        if not conn:
+            return "Database not configured", 500
+        try:
+            account = conn.execute(text("""
+                SELECT id, agent_name, strategy_name, starting_balance, current_balance
+                FROM arena_accounts WHERE agent_id = :agent_id
+            """), {'agent_id': agent_id}).fetchone()
+            
+            if not account:
+                return f"<h2>Agent '{agent_id}' not found</h2>"
+            
+            account_id = account[0]
+            
+            positions = conn.execute(text("""
+                SELECT symbol, size, entry_price, current_price
+                FROM arena_positions WHERE account_id = :account_id
+            """), {'account_id': account_id}).fetchall()
+            
+            positions_value = sum(float(p[1]) * float(p[3] or p[2]) for p in positions)
+            total_value = float(account[4]) + positions_value
+            
+            trades = conn.execute(text("""
+                SELECT action, pnl, size, entry_price, exit_price
+                FROM arena_trades WHERE account_id = :account_id
+            """), {'account_id': account_id}).fetchall()
+            
+            closed_trades = [t for t in trades if t[0] in ('sell', 'close')]
+            total_closed = len(closed_trades)
+            winning = [t for t in closed_trades if (t[1] or 0) > 0]
+            losing = [t for t in closed_trades if (t[1] or 0) < 0]
+            
+            win_rate = (len(winning) / total_closed * 100) if total_closed > 0 else 0
+            avg_win = sum(t[1] for t in winning) / len(winning) if winning else 0
+            avg_loss = sum(t[1] for t in losing) / len(losing) if losing else 0
+            
+            html = f"""
+            <html><head><title>Audit: {agent_id}</title></head>
+            <body style="font-family: monospace; padding: 20px;">
+            <h2>AUDIT REPORT: {agent_id}</h2>
+            <h3>{account[1]} - {account[2]}</h3>
+            <hr>
+            <b>ACCOUNT STATE</b><br>
+            Starting Balance: ${float(account[3]):,.2f}<br>
+            Current Cash: ${float(account[4]):,.2f}<br>
+            Positions Value: ${positions_value:,.2f}<br>
+            <b>Total Value: ${total_value:,.2f}</b><br>
+            Return: {((total_value - float(account[3])) / float(account[3]) * 100):+.2f}%<br>
+            <hr>
+            <b>TRADE STATISTICS</b><br>
+            Total Trades (all): {len(trades)}<br>
+            Closed Trades: {total_closed}<br>
+            Winning Trades: {len(winning)}<br>
+            Losing Trades: {len(losing)}<br>
+            <b>Win Rate: {win_rate:.1f}%</b><br>
+            <hr>
+            <b>PNL ANALYSIS</b><br>
+            Average Win: ${avg_win:,.2f}<br>
+            Average Loss: ${avg_loss:,.2f}<br>
+            <hr>
+            <b>OPEN POSITIONS ({len(positions)})</b><br>
+            """
+            for p in positions:
+                html += f"  {p[0]}: {float(p[1]):.6f} @ ${float(p[2]):,.2f} (now ${float(p[3] or p[2]):,.2f})<br>"
+            
+            html += f"""
+            <hr>
+            <b>CLOSED TRADE DETAILS</b><br>
+            """
+            for t in closed_trades:
+                html += f"  {t[0].upper()}: PnL ${float(t[1] or 0):,.2f}<br>"
+            
+            html += "</body></html>"
+            return html
+            
+        except Exception as e:
+            return f"<h2>Error: {str(e)}</h2>"
+        finally:
+            conn.close()
+
     @app.after_request
     def add_header(response):
         response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
