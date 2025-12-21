@@ -37,6 +37,13 @@ DECISION FRAMEWORK:
 2. Am I holding cash because I am scared, or because the market is truly bad? (Be honest).
 3. If I do nothing today, will I regret missing this move tomorrow?
 
+REASONING FORMAT (REQUIRED IN YOUR RATIONALE):
+Your rationale must include these elements:
+- SIGNAL: What technical/market signal triggered this decision?
+- CONVICTION: Why is this a high-probability setup (or why are you passing)?
+- HISTORICAL COMPARISON: Does this setup resemble a past Win or Loss from your trading journal? If yes, what did you learn?
+- RISK: What is the downside and how are you managing it?
+
 """
 
 
@@ -97,6 +104,53 @@ class ArenaRunner:
             print(f"  [OK] {agent_id} initialized")
         
         return agents
+    
+    def _get_agent_memory(self, agent_id: str) -> Dict[str, Any]:
+        """Query DB for agent's trading history. Returns structured memory or clean slate message."""
+        account = self.session.query(ArenaAccount).filter_by(agent_id=agent_id).first()
+        if not account:
+            return {'has_history': False, 'message': 'STATUS: New Agent. No history. Rely on core strategy.'}
+        
+        closed_trades = self.session.query(ArenaTrade).filter(
+            ArenaTrade.account_id == account.id,
+            ArenaTrade.action.in_(['sell', 'close']),
+            ArenaTrade.pnl != None
+        ).order_by(ArenaTrade.timestamp.desc()).all()
+        
+        if not closed_trades:
+            return {'has_history': False, 'message': 'STATUS: New Agent. No closed trades yet. Build your track record.'}
+        
+        wins = [t for t in closed_trades if t.pnl and t.pnl > 0]
+        losses = [t for t in closed_trades if t.pnl and t.pnl < 0]
+        
+        best_win = max(wins, key=lambda t: t.pnl) if wins else None
+        worst_loss = min(losses, key=lambda t: t.pnl) if losses else None
+        recent_trades = closed_trades[:5]
+        
+        memory = {
+            'has_history': True,
+            'total_closed': len(closed_trades),
+            'wins': len(wins),
+            'losses': len(losses),
+            'win_rate': (len(wins) / len(closed_trades) * 100) if closed_trades else 0,
+            'best_win': {
+                'symbol': best_win.symbol,
+                'pnl': best_win.pnl,
+                'rationale': best_win.rationale[:150] if best_win.rationale else 'N/A'
+            } if best_win else None,
+            'worst_loss': {
+                'symbol': worst_loss.symbol,
+                'pnl': worst_loss.pnl,
+                'rationale': worst_loss.rationale[:150] if worst_loss.rationale else 'N/A'
+            } if worst_loss else None,
+            'recent_trades': [{
+                'symbol': t.symbol,
+                'pnl': t.pnl,
+                'action': t.action,
+                'rationale': t.rationale[:100] if t.rationale else 'N/A'
+            } for t in recent_trades]
+        }
+        return memory
     
     def run_trading_cycle(self):
         print("\n" + "=" * 80)
@@ -186,7 +240,7 @@ class ArenaRunner:
                 print(f"  Agent chose HOLD twice - stopping scan")
                 break
             
-            user_message = self._build_user_message(observation, summary, current_prices, account)
+            user_message = self._build_user_message(observation, summary, current_prices, account, agent_id)
             
             try:
                 queries_made += 1
@@ -296,8 +350,44 @@ class ArenaRunner:
         
         return "\n".join(context_lines)
     
-    def _build_user_message(self, observation: Dict[str, Any], account_summary: Dict[str, Any], current_prices: Dict[str, float], account: ArenaAccount = None) -> str:
+    def _build_user_message(self, observation: Dict[str, Any], account_summary: Dict[str, Any], current_prices: Dict[str, float], account: ArenaAccount = None, agent_id: str = None) -> str:
         lines = []
+        
+        if agent_id:
+            memory = self._get_agent_memory(agent_id)
+            lines.append("=" * 60)
+            lines.append("YOUR TRADING JOURNAL (MEMORY)")
+            lines.append("=" * 60)
+            
+            if not memory.get('has_history'):
+                lines.append(memory.get('message', 'STATUS: New Agent. No history. Rely on core strategy.'))
+                lines.append("ACTION: You are free to trade aggressively to build your track record.")
+            else:
+                lines.append(f"Record: {memory['wins']}W / {memory['losses']}L ({memory['win_rate']:.1f}% win rate)")
+                lines.append("")
+                
+                if memory.get('worst_loss'):
+                    wl = memory['worst_loss']
+                    lines.append(f"WORST LOSS: {wl['symbol']} | PnL: ${wl['pnl']:,.2f}")
+                    lines.append(f"  Why it failed: {wl['rationale']}")
+                    lines.append("")
+                
+                if memory.get('best_win'):
+                    bw = memory['best_win']
+                    lines.append(f"BEST WIN: {bw['symbol']} | PnL: ${bw['pnl']:,.2f}")
+                    lines.append(f"  Why it worked: {bw['rationale']}")
+                    lines.append("")
+                
+                if memory.get('recent_trades'):
+                    lines.append("RECENT CLOSED TRADES:")
+                    for t in memory['recent_trades']:
+                        pnl_str = f"${t['pnl']:+,.2f}" if t['pnl'] else "$0.00"
+                        lines.append(f"  {t['symbol']}: {pnl_str}")
+                
+                lines.append("")
+                lines.append("INSTRUCTION: Before trading, check if this setup resembles any past wins or losses above.")
+            
+            lines.append("")
         
         if account:
             position_context = self._build_position_context(account, current_prices)
