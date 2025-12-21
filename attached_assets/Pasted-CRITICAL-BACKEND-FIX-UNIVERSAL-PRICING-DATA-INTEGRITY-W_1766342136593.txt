@@ -1,0 +1,50 @@
+CRITICAL BACKEND FIX: UNIVERSAL PRICING & DATA INTEGRITY
+
+We have identified a "Partial State Failure" in the deployed app.
+- **Problem:** Gemini/ChatGPT update prices correctly, but Grok is FROZEN (Entry == Current).
+- **Goal:** We need a "Universal Janitor" to force-update ALL positions before individual agents run.
+
+**1. IMPLEMENT THE "UNIVERSAL JANITOR" LOOP**
+   - **File:** `arena_runner.py` -> `run_trading_cycle`
+   - **Location:** Insert this IMMEDIATELY after fetching `current_prices` and BEFORE `_process_agent`.
+   - **Code:**
+     ```python
+     print("\n[SYSTEM] Running Universal Mark-to-Market Update...")
+     # 1. Fetch all open positions
+     all_positions = self.session.query(ArenaPosition).filter_by(is_open=True).all()
+     
+     # 2. Force update every single one
+     update_count = 0
+     for pos in all_positions:
+         if pos.symbol in current_prices:
+             new_price = current_prices[pos.symbol]
+             # Update Price
+             pos.current_price = new_price
+             # Update PnL (Mark-to-Market)
+             if pos.side == 'long':
+                 pos.unrealized_pnl = (new_price - pos.entry_price) * pos.size
+             else:
+                 pos.unrealized_pnl = (pos.entry_price - new_price) * pos.size
+             update_count += 1
+                 
+     self.session.commit()
+     print(f"[SYSTEM] Force-updated {update_count} positions to live market prices.")
+     ```
+
+**2. FIX THE "SAFE CLOSE" LOGIC (History Integrity)**
+   - **File:** `arena/paper_trading.py` -> `_execute_close` (and `_execute_sell`)
+   - **Problem:** The code deletes the position object *before* logging the trade, which can lead to data loss or race conditions.
+   - **Fix:** Capture the size *before* deletion.
+     ```python
+     # Capture size BEFORE delete
+     final_size = position.size
+     self.session.delete(position)
+     
+     # Use final_size when creating the ArenaTrade record
+     trade = ArenaTrade(..., size=final_size, ...)
+     ```
+
+**3. VERIFICATION**
+   - Apply fixes.
+   - Restart the server.
+   - **Check:** On the next cycle, Grok's open positions MUST show a `Current Price` different from `Entry Price`.
