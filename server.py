@@ -362,19 +362,30 @@ def create_app():
                     account_id,
                     COUNT(*) as total_trades,
                     SUM(CASE WHEN action = 'buy' THEN 1 ELSE 0 END) as buys,
-                    SUM(CASE WHEN action IN ('sell', 'close') THEN 1 ELSE 0 END) as sells
+                    SUM(CASE WHEN action IN ('sell', 'close') THEN 1 ELSE 0 END) as sells,
+                    SUM(CASE WHEN action IN ('sell', 'close') AND pnl > 0 THEN 1 ELSE 0 END) as winning_trades,
+                    SUM(CASE WHEN action IN ('sell', 'close') THEN 1 ELSE 0 END) as closed_trades
                 FROM arena_trades
                 WHERE action != 'hold'
                 GROUP BY account_id
             """)).fetchall()
-            trade_count_map = {row[0]: {'trades': row[1], 'buys': row[2], 'sells': row[3]} for row in trade_counts}
+            trade_count_map = {row[0]: {
+                'trades': row[1], 
+                'buys': row[2], 
+                'sells': row[3],
+                'winning_trades': row[4] or 0,
+                'closed_trades': row[5] or 0
+            } for row in trade_counts}
             
             leaderboard_map = {}
             for row in account_results:
                 account_id = row[0]
                 strategy_id = map_to_strategy_id(row[1], row[2])
-                counts = trade_count_map.get(account_id, {'trades': 0, 'buys': 0, 'sells': 0})
+                counts = trade_count_map.get(account_id, {'trades': 0, 'buys': 0, 'sells': 0, 'winning_trades': 0, 'closed_trades': 0})
                 total_trades = counts['trades'] or 0
+                closed_trades = counts['closed_trades'] or 0
+                winning_trades = counts['winning_trades'] or 0
+                win_rate = (winning_trades / closed_trades * 100) if closed_trades > 0 else 0.0
                 holds = max(0, cycle_count - total_trades)
                 leaderboard_map[strategy_id] = {
                     'strategy_id': strategy_id,
@@ -384,7 +395,8 @@ def create_app():
                     'trades': total_trades,
                     'buys': counts['buys'] or 0,
                     'sells': counts['sells'] or 0,
-                    'holds': holds
+                    'holds': holds,
+                    'win_rate': round(win_rate, 1)
                 }
             
             leaderboard = []
@@ -400,7 +412,8 @@ def create_app():
                         'trades': 0,
                         'buys': 0,
                         'sells': 0,
-                        'holds': 0
+                        'holds': 0,
+                        'win_rate': 0.0
                     })
             
             leaderboard.sort(key=lambda x: x['return_pct'], reverse=True)
