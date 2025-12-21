@@ -1,0 +1,46 @@
+CRITICAL DATA FIX: UNIVERSAL PRICING & HISTORY LOGS
+
+We have confirmed a "Partial State Failure."
+- **Gemini Agent:** Positions update correctly (Live Prices).
+- **Grok Agent:** Positions are FROZEN (Entry Price == Current Price).
+This inconsistency means the Leaderboard is comparing "Real Data" (Gemini) vs. "Stale Data" (Grok).
+
+**1. IMPLEMENT THE "UNIVERSAL JANITOR" LOOP**
+   - **File:** `arena_runner.py` -> `run_trading_cycle`
+   - **Action:** Immediately after fetching `current_prices`, you must update the database for ALL open positions. Do not wait for the agent's turn.
+   - **Code:**
+     ```python
+     print("\n[SYSTEM] Running Universal Mark-to-Market Update...")
+     # 1. Fetch all open positions
+     all_positions = self.session.query(ArenaPosition).filter_by(is_open=True).all()
+     
+     # 2. Force update every single one
+     for pos in all_positions:
+         if pos.symbol in current_prices:
+             new_price = current_prices[pos.symbol]
+             pos.current_price = new_price
+             
+             # Recalculate PnL
+             if pos.side == 'long':
+                 pos.unrealized_pnl = (new_price - pos.entry_price) * pos.size
+             else:
+                 pos.unrealized_pnl = (pos.entry_price - new_price) * pos.size
+                 
+     self.session.commit()
+     print(f"[SYSTEM] Validated {len(all_positions)} positions against live market data.")
+     ```
+
+**2. FIX THE "ZERO SIZE" HISTORY BUG**
+   - **File:** `arena/paper_trading.py` -> `_execute_close`
+   - **Action:** You are deleting the position object before reading its size for the log.
+   - **Fix:**
+     ```python
+     final_size = position.size  # <--- Capture into local variable
+     self.session.delete(position)
+     # Use final_size for the ArenaTrade log
+     ```
+
+**3. VERIFICATION**
+   - Apply fixes.
+   - Force a restart.
+   - **Success Condition:** Grok's SOL position in the database MUST match the live market price (e.g., ~$124.79), NOT the entry price ($125.44).
