@@ -463,7 +463,9 @@ def create_app():
                     aa.strategy_name,
                     at.symbol,
                     at.action,
-                    COALESCE(at.exit_price, at.entry_price) as price
+                    COALESCE(at.exit_price, at.entry_price) as price,
+                    at.size,
+                    at.pnl
                 FROM arena_trades at
                 JOIN arena_accounts aa ON at.account_id = aa.id
                 WHERE at.action IN ('sell', 'close', 'buy')
@@ -479,7 +481,9 @@ def create_app():
                     'strategy_id': strategy_id,
                     'asset': row[3],
                     'action': row[4].upper() if row[4] else 'N/A',
-                    'price': float(row[5]) if row[5] else 0
+                    'price': float(row[5]) if row[5] else 0,
+                    'size': float(row[6]) if row[6] else 0,
+                    'pnl': float(row[7]) if row[7] else 0
                 })
             
             # 4. DECISION_LOG - Recent AI thoughts/rationale
