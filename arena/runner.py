@@ -165,9 +165,9 @@ class ArenaRunner:
             'wins': len(wins),
             'losses': len(losses),
             'win_rate': (len(wins) / len(closed_trades) * 100) if closed_trades else 0,
-            'best_win': {'symbol': best_win.symbol, 'pnl': best_win.pnl, 'rationale': best_win.rationale[:150]} if best_win else None,
-            'worst_loss': {'symbol': worst_loss.symbol, 'pnl': worst_loss.pnl, 'rationale': worst_loss.rationale[:150]} if worst_loss else None,
-            'recent_trades': [{'symbol': t.symbol, 'pnl': t.pnl, 'action': t.action, 'rationale': t.rationale[:100]} for t in recent_trades]
+            'best_win': {'symbol': best_win.symbol, 'pnl': best_win.pnl, 'rationale': (best_win.rationale or "No rationale recorded")[:150]} if best_win else None,
+            'worst_loss': {'symbol': worst_loss.symbol, 'pnl': worst_loss.pnl, 'rationale': (worst_loss.rationale or "No rationale recorded")[:150]} if worst_loss else None,
+            'recent_trades': [{'symbol': t.symbol, 'pnl': t.pnl, 'action': t.action, 'rationale': (t.rationale or "No rationale recorded")[:100]} for t in recent_trades]
         }
         return memory
 
@@ -349,7 +349,7 @@ class ArenaRunner:
                 # --- CASE 1: HOLD ---
                 if action == 'hold':
                     consecutive_holds += 1
-                    print(f" Rationale: {rationale[:80]}...")
+                    print(f" Rationale: {(rationale or 'No rationale provided')[:80]}...")
                     if hold_reason: print(f" Reason: {hold_reason}")
 
                     hold_trade = ArenaTrade(
@@ -427,7 +427,7 @@ class ArenaRunner:
                     self.session.commit()
 
                     print(f" Executed: {msg}")
-                    print(f" Rationale: {rationale[:60]}...")
+                    print(f" Rationale: {(rationale or 'No rationale provided')[:60]}...")
                 else:
                     print(f" Failed: {msg}")
                     break

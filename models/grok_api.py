@@ -25,6 +25,9 @@ class GrokWrapper:
             )
             
             content = response.choices[0].message.content
+            if content is None:
+                print("Grok API returned empty content")
+                return None
             return self._parse_response(content)
             
         except Exception as e:

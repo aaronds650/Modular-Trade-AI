@@ -44,17 +44,21 @@ class TradeValidator:
 
         # 3. BUY Logic & Risk Checks
         if action == 'buy':
-            tp = decision.get('take_profit_price')
-            sl = decision.get('stop_loss_price')
+            tp_raw = decision.get('take_profit_price')
+            sl_raw = decision.get('stop_loss_price')
 
-            # A. Check Inputs
-            if not isinstance(tp, (int, float)) or tp <= 0:
+            # A. Check Inputs - must be valid numbers before any arithmetic
+            if not isinstance(tp_raw, (int, float)) or tp_raw <= 0:
                 errors.append("Invalid or missing take_profit_price")
-            if not isinstance(sl, (int, float)) or sl <= 0:
+            if not isinstance(sl_raw, (int, float)) or sl_raw <= 0:
                 errors.append("Invalid or missing stop_loss_price")
 
             if errors:
                 return False, errors, decision
+
+            # Safe to use as floats after validation
+            tp: float = float(tp_raw)
+            sl: float = float(sl_raw)
 
             # B. Check Directionality (TP > Entry > SL)
             if not (tp > current_price > sl):
