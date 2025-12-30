@@ -658,6 +658,20 @@ def start_engine_background():
         print("Warning: Trading engine not started (no agents)")
 
 
+app = create_app()
+
+_engine_started = False
+
+def post_fork(server, worker):
+    """Gunicorn post_fork hook - start trading engine after fork."""
+    global _engine_started
+    if not _engine_started:
+        _engine_started = True
+        import threading
+        engine_thread = threading.Thread(target=start_engine_background, daemon=True)
+        engine_thread.start()
+
+
 def main():
     global _scheduler
     import threading
@@ -671,7 +685,6 @@ def main():
     atexit.register(lambda: _scheduler.shutdown(wait=False) if _scheduler else None)
     
     print("\nStarting Flask dashboard server...")
-    app = create_app()
     
     engine_thread = threading.Thread(target=start_engine_background, daemon=True)
     engine_thread.start()
