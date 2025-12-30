@@ -32,49 +32,49 @@ ARENA_AGENTS: Dict[str, dict] = {
     'grok_comprehensive': {
         'name': 'Grok',
         'strategy': 'Comprehensive',
-        'model': 'grok-3-mini',
+        'model': 'grok-4-1-fast',
         'api_key_env': 'XAI_API_KEY',
         'prompt_file': 'prompts/strategy_comprehensive_grok.txt'
     },
     'grok_pattern': {
         'name': 'Grok',
         'strategy': 'Pattern',
-        'model': 'grok-3-mini',
+        'model': 'grok-4-1-fast',
         'api_key_env': 'XAI_API_KEY',
         'prompt_file': 'prompts/strategy_pattern_grok.txt'
     },
     'grok_ichimoku': {
         'name': 'Grok',
         'strategy': 'Ichimoku',
-        'model': 'grok-3-mini',
+        'model': 'grok-4-1-fast',
         'api_key_env': 'XAI_API_KEY',
         'prompt_file': 'prompts/strategy_ichimoku_grok.txt'
     },
     'chatgpt_comprehensive': {
         'name': 'ChatGPT',
         'strategy': 'Comprehensive',
-        'model': 'gpt-4o',
+        'model': 'gpt-5.2',
         'api_key_env': 'OPENAI_API_KEY',
         'prompt_file': 'prompts/strategy_comprehensive_chatgpt.txt'
     },
     'chatgpt_pattern': {
         'name': 'ChatGPT',
         'strategy': 'Pattern',
-        'model': 'gpt-4o',
+        'model': 'gpt-5.2',
         'api_key_env': 'OPENAI_API_KEY',
         'prompt_file': 'prompts/strategy_pattern_chatgpt.txt'
     },
     'gemini_comprehensive': {
         'name': 'Gemini',
         'strategy': 'Comprehensive',
-        'model': 'gemini-2.0-flash',
+        'model': 'gemini-3.0-pro',
         'api_key_env': 'GEMINI_API_KEY',
         'prompt_file': 'prompts/strategy_comprehensive_gemini.txt'
     },
     'gemini_pattern': {
         'name': 'Gemini',
         'strategy': 'Pattern',
-        'model': 'gemini-2.0-flash',
+        'model': 'gemini-3.0-pro',
         'api_key_env': 'GEMINI_API_KEY',
         'prompt_file': 'prompts/strategy_pattern_gemini.txt'
     }
