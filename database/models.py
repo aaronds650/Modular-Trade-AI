@@ -147,6 +147,10 @@ class ArenaTrade(Base):
     confidence = Column(Float, nullable=True)
     computed_position_size = Column(Float, nullable=True)
     rejection_reason = Column(Text, nullable=True)
+    hold_reason = Column(Text, nullable=True)
+    memory_reference = Column(Text, nullable=True)
+    stop_loss_price = Column(Float, nullable=True)
+    take_profit_price = Column(Float, nullable=True)
     
     account = relationship("ArenaAccount", back_populates="trades")
 
