@@ -36,5 +36,5 @@ localPort = 5000
 externalPort = 80
 
 [deployment]
-deploymentTarget = "vm"
-run = ["gunicorn", "--bind=0.0.0.0:5000", "--workers=1", "--threads=4", "--timeout=120", "--post-fork=server:post_fork", "server:app"]
+deploymentTarget = "cloudrun"
+run = ["sh", "-c", "python server.py"]
