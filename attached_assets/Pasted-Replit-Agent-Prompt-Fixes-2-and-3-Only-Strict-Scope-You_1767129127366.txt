@@ -1,0 +1,115 @@
+Replit Agent Prompt — Fixes #2 and #3 Only (Strict Scope)
+
+You are operating in READ / MINIMAL-EDIT mode.
+
+We have already completed Fix #1 successfully.
+Now we are applying Fix #2 and Fix #3 together.
+
+🎯 Objective
+
+Apply only the following fixes.
+Do not refactor, optimize, rename, or “improve” anything else.
+
+✅ Fix #2 — Fee Deduction Comment Clarification (NO LOGIC CHANGES)
+
+File: arena/paper_trading.py
+
+Review the BUY execution logic where fees are deducted from account.current_balance.
+
+The math is correct.
+
+The comments are misleading / ambiguous.
+
+Do:
+
+Update comments to clearly state:
+
+Fees are deducted once from cash
+
+Fees are already reflected in realized PnL on exit
+
+Leave all calculations exactly as-is.
+
+Do NOT:
+
+Change variables
+
+Change arithmetic
+
+Move fee logic
+
+Touch sizing, risk, or execution flow
+
+✅ Fix #3 — Bind SL / TP to the Correct Position (Correctness Fix)
+
+Problem:
+SL/TP lookup currently uses:
+
+.order_by(ArenaTrade.timestamp.desc()).first()
+
+
+This can break if:
+
+Re-entries are allowed
+
+Same symbol is traded multiple times
+
+Required Fix (Choose ONE safe pattern)
+
+Preferred (if minimal):
+
+Store entry_trade_id on ArenaPosition
+
+Use that ID to fetch SL/TP for stop checks
+
+OR (acceptable alternative):
+
+Store stop_loss_price and take_profit_price directly on ArenaPosition
+
+Read SL/TP from the position itself
+
+Rules:
+
+This is a correctness fix only
+
+Behavior must remain identical for single-entry cases
+
+No strategy logic changes
+
+No new indicators
+
+No sizing changes
+
+No prompt changes
+
+🚫 Hard Constraints (Very Important)
+
+You must NOT:
+
+Touch Phase 2 risk logic
+
+Modify the Validator
+
+Modify prompts
+
+Modify sizing or confidence logic
+
+Add new features
+
+Refactor unrelated code
+
+🧾 Required Output
+
+After completing the fixes, respond with:
+
+Files changed
+
+Exact line numbers
+
+Unified diff for each change
+
+Confirmation statement:
+
+“Only Fix #2 and Fix #3 were applied. No other logic or behavior was changed.”
+
+If you believe either fix cannot be applied safely without broader changes, stop and explain — do not proceed.

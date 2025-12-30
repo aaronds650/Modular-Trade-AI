@@ -121,19 +121,21 @@ class PaperTradingEngine:
         fee = trade_usd_size * config.ARENA_TRADING_FEE_PERCENT / 100
         cost_basis = trade_usd_size 
 
-        # Update Account
-        account.current_balance -= cost_basis # Fee is usually deducted from received asset or added to cost. 
-        # Simplified: We deduct cash for the asset. Fee is tracked separately but effectively reduces cash.
-        # Actually, let's deduct fee from cash too.
+        # Update Account - Deduct cost basis (asset purchase) and fee from cash.
+        # Fee is deducted once here on entry; exit PnL already accounts for exit fee.
+        account.current_balance -= cost_basis
         account.current_balance -= fee
 
-        # Create Position
+        # Create Position with SL/TP stored directly for reliable stop checks
         pos = ArenaPosition(
             account_id=account.id,
             symbol=symbol,
+            side='long',
             size=quantity,
             entry_price=price,
-            current_price=price
+            current_price=price,
+            stop_loss=decision.get('stop_loss_price'),
+            take_profit=decision.get('take_profit_price')
         )
         self.session.add(pos)
 
@@ -219,7 +221,7 @@ class PaperTradingEngine:
     def check_stop_loss_take_profit(self, account: ArenaAccount, current_prices: Dict[str, float]):
         """
         Auto-closes positions if SL or TP is hit.
-        Retrieves SL/TP from the *entry trade* logic.
+        Reads SL/TP directly from the position for correctness.
         """
         positions = self.session.query(ArenaPosition).filter_by(account_id=account.id).all()
 
@@ -227,22 +229,13 @@ class PaperTradingEngine:
             price = current_prices.get(pos.symbol)
             if not price: continue
 
-            # Find the original BUY trade to get SL/TP params
-            entry_trade = self.session.query(ArenaTrade).filter(
-                ArenaTrade.account_id == account.id,
-                ArenaTrade.symbol == pos.symbol,
-                ArenaTrade.action == 'buy'
-            ).order_by(ArenaTrade.timestamp.desc()).first()
-
-            if not entry_trade: continue
-
-            # CHECK STOP LOSS
-            if entry_trade.stop_loss_price and price <= entry_trade.stop_loss_price:
+            # CHECK STOP LOSS - read directly from position
+            if pos.stop_loss and price <= pos.stop_loss:
                 self.execute_trade(account, {'action': 'sell', 'symbol': pos.symbol}, current_prices, f"STOP LOSS TRIGGERED at ${price}")
                 print(f"[{account.agent_name}] STOP LOSS hit on {pos.symbol}")
 
-            # CHECK TAKE PROFIT
-            elif entry_trade.take_profit_price and price >= entry_trade.take_profit_price:
+            # CHECK TAKE PROFIT - read directly from position
+            elif pos.take_profit and price >= pos.take_profit:
                 self.execute_trade(account, {'action': 'sell', 'symbol': pos.symbol}, current_prices, f"TAKE PROFIT TRIGGERED at ${price}")
                 print(f"[{account.agent_name}] TAKE PROFIT hit on {pos.symbol}")
 
