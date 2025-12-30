@@ -11,15 +11,23 @@ class OpenAIWrapper:
     
     def generate(self, system_prompt: str, user_message: str) -> Optional[Dict]:
         try:
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
+            is_new_model = any(x in self.model.lower() for x in ['gpt-5', 'o1', 'o3'])
+            
+            params = {
+                "model": self.model,
+                "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message}
                 ],
-                temperature=0.7,
-                max_tokens=500
-            )
+                "temperature": 0.7
+            }
+            
+            if is_new_model:
+                params["max_completion_tokens"] = 500
+            else:
+                params["max_tokens"] = 500
+            
+            response = self.client.chat.completions.create(**params)
             
             content = response.choices[0].message.content
             return self._parse_response(content)
