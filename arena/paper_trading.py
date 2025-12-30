@@ -21,9 +21,7 @@ class PaperTradingEngine:
                 agent_name=agent_name,
                 strategy_name=strategy_name,
                 current_balance=config.ARENA_STARTING_BALANCE,
-                start_balance=config.ARENA_STARTING_BALANCE,
-                total_value=config.ARENA_STARTING_BALANCE,
-                is_active=True
+                starting_balance=config.ARENA_STARTING_BALANCE
             )
             self.session.add(account)
             self.session.commit()
@@ -55,7 +53,7 @@ class PaperTradingEngine:
             })
 
         total_value = account.current_balance + positions_value
-        total_return_pct = ((total_value - account.start_balance) / account.start_balance) * 100
+        total_return_pct = ((total_value - account.starting_balance) / account.starting_balance) * 100
 
         return {
             'agent_id': account.agent_id,
