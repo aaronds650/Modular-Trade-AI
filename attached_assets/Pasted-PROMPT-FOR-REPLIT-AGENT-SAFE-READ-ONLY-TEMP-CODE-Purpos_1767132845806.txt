@@ -1,0 +1,125 @@
+PROMPT FOR REPLIT AGENT (SAFE, READ-ONLY + TEMP CODE)
+
+Purpose: Verify that all 3 agents (Grok, OpenAI, Gemini) and their APIs are working before deployment, with no trading impact.
+
+📌 PROMPT START
+
+You are in VERIFICATION MODE ONLY.
+
+Do NOT refactor, optimize, or change existing trading logic.
+Do NOT modify ArenaRunner behavior.
+Do NOT enable or disable Phase 4 logic.
+
+Your task is to verify that all LLM agents and APIs are functioning correctly before deployment, and to report results, not silently fix things.
+
+Step 1 — Create a Temporary Health Check Script
+
+Create a new file called:
+
+agent_health_check.py
+
+
+This file must:
+
+Make one deterministic call to each agent:
+
+Grok
+
+OpenAI
+
+Gemini
+
+Use a fixed prompt
+
+Require the agent to return valid JSON
+
+Execute no trades
+
+Be safe to delete afterward
+
+The script should:
+
+Print [OK] or [FAIL] per agent
+
+Catch and print exceptions
+
+Validate:
+
+API call succeeds
+
+Response is not None
+
+Parsed response is a Python dict
+
+Required fields exist (action, confidence, memory_reference, hold_reason)
+
+Exit without modifying the database
+
+IMPORTANT:
+If an agent fails, STOP and report the error. Do NOT attempt fixes automatically.
+
+Step 2 — Run the Health Check
+
+Run:
+
+python agent_health_check.py
+
+
+Capture and print:
+
+Full console output
+
+Any stack traces if failures occur
+
+Step 3 — One-Cycle Arena Dry Run
+
+After health check passes:
+
+Run exactly one Arena trading cycle
+
+Observe logs
+
+Confirm:
+
+All agents log at least one query
+
+No “Invalid LLM response”
+
+No API crashes
+
+No schema validation crashes
+
+Do NOT change MAX_QUERIES_PER_CYCLE unless strictly necessary for safety.
+
+Step 4 — Database Confirmation (Read-Only)
+
+Run a read-only query to confirm activity:
+
+Each agent must have ≥1 row in arena_trades
+
+HOLD trades count as valid
+
+Step 5 — Final Report
+
+Return a clear audit summary:
+
+Agent Health Check:
+- Grok: PASS / FAIL
+- OpenAI: PASS / FAIL
+- Gemini: PASS / FAIL
+
+Arena Dry Run:
+- All agents fired: YES / NO
+- Crashes detected: YES / NO
+
+Database Confirmation:
+- All agents recorded trades: YES / NO
+
+DEPLOYMENT STATUS:
+- SAFE TO DEPLOY / DO NOT DEPLOY
+
+
+Do NOT leave temporary code enabled.
+Do NOT proceed to Phase 4 automatically.
+
+📌 PROMPT END
