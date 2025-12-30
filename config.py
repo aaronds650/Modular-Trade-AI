@@ -33,6 +33,8 @@ TRADING_SYMBOLS: List[str] = [
 
 CANDLE_TIMEFRAME: str = '5m'
 CANDLE_LIMIT: int = 150
+# NEW: Single source of truth for Phase 2 Flat Sizing
+FIXED_POSITION_SIZE: float = 0.05  # 5% of Equity per trade
 
 MAX_POSITION_PERCENT: float = 0.35
 ALLOW_SHORTING: bool = False

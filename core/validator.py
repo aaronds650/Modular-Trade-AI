@@ -1,109 +1,96 @@
-from typing import Dict, List, Tuple, Any, Optional
-import config
-from core.position_sizing import validate_confidence, calculate_position_size, MINIMUM_TRADE_USD, MINIMUM_TRADE_PERCENT
-
+"""
+Trade Validator - The First Line of Defense
+UPDATED: Phase 2 (Risk Management Enforcement)
+With Peer Review Fixes: Centralized Sizing, Fee Awareness, Safe Checks.
+"""
+from typing import Dict, List, Tuple, Any
+import config  # Import the single source of truth
 
 class TradeValidator:
-    def __init__(self, total_account_value: float, open_positions: List[Dict], current_prices: Dict[str, float] = None):
-        self.total_account_value = total_account_value
-        self.open_positions = open_positions
-        self.position_map = {pos['symbol']: pos for pos in open_positions}
-        self.current_prices = current_prices or {}
-    
-    def validate(self, decision: Dict) -> Tuple[bool, List[str], Dict]:
+    def __init__(self, total_equity: float, positions: List[Dict], current_prices: Dict[str, float]):
+        self.total_equity = total_equity
+        self.positions = positions
+        self.current_prices = current_prices
+
+        # --- RISK SETTINGS ---
+        self.MIN_RISK_REWARD_RATIO = 1.5
+        self.MAX_RISK_PER_TRADE_PCT = 0.02 
+        self.ESTIMATED_FEE_PCT = 0.002 # 0.2% Round trip (Entry + Exit)
+
+    def validate(self, decision: Dict[str, Any]) -> Tuple[bool, List[str], Dict[str, Any]]:
+        """
+        Validates trade logic, R:R math, and risk limits.
+        """
         errors = []
-        modified_decision = decision.copy()
-        
-        action = decision.get('action', '').lower()
+        action = decision.get('action', 'hold').lower()
         symbol = decision.get('symbol')
-        size = decision.get('size')
-        stop_loss = decision.get('stop_loss')
-        confidence = decision.get('confidence')
-        
+
+        # 1. Basic Structure
+        if action not in ['buy', 'sell', 'hold', 'close']:
+            errors.append(f"Invalid action: {action}")
+
         if action == 'hold':
-            return True, [], modified_decision
-        
-        if action not in ['buy', 'sell', 'close', 'hold']:
-            errors.append(f"Invalid action: {action}. Must be buy, sell, close, or hold.")
-        
-        if action == 'buy' and symbol:
-            is_valid_conf, conf_value, conf_error = validate_confidence(confidence)
-            if not is_valid_conf:
-                errors.append(conf_error)
+            return True, [], decision
+
+        if not symbol:
+            errors.append("Missing symbol")
+            return False, errors, decision
+
+        # 2. Price Check
+        current_price = self.current_prices.get(symbol)
+        if not current_price:
+            errors.append(f"No market price found for {symbol}")
+            return False, errors, decision
+
+        # 3. BUY Logic & Risk Checks
+        if action == 'buy':
+            tp = decision.get('take_profit_price')
+            sl = decision.get('stop_loss_price')
+
+            # A. Check Inputs
+            if not isinstance(tp, (int, float)) or tp <= 0:
+                errors.append("Invalid or missing take_profit_price")
+            if not isinstance(sl, (int, float)) or sl <= 0:
+                errors.append("Invalid or missing stop_loss_price")
+
+            if errors:
+                return False, errors, decision
+
+            # B. Check Directionality (TP > Entry > SL)
+            if not (tp > current_price > sl):
+                errors.append(f"Invalid Buy Logic: Price(${current_price}) must be between SL(${sl}) and TP(${tp})")
+                return False, errors, decision
+
+            # C. Fee-Adjusted Risk/Reward Ratio
+            # We treat fees as a reduction of reward AND an increase of risk (worst case)
+            raw_reward = tp - current_price
+            raw_risk = current_price - sl
+
+            fee_drag = current_price * self.ESTIMATED_FEE_PCT
+
+            effective_reward = raw_reward - fee_drag
+            effective_risk = raw_risk + fee_drag
+
+            if effective_risk <= 0:
+                 errors.append("Effective risk is zero or negative (Stop Loss too tight relative to fees)")
             else:
-                current_price = self._get_current_price(symbol)
-                if current_price:
-                    quantity, notional, sizing_error = calculate_position_size(
-                        self.total_account_value,
-                        conf_value,
-                        current_price,
-                        symbol
-                    )
-                    if sizing_error:
-                        errors.append(f"Position sizing rejected: {sizing_error}")
-                    else:
-                        modified_decision['size'] = quantity
-                        modified_decision['computed_notional'] = notional
-                        modified_decision['confidence'] = conf_value
-        
-        if action in ['buy', 'sell', 'close'] and symbol:
-            if symbol not in config.TRADING_SYMBOLS:
-                errors.append(f"Invalid symbol: {symbol}. Must be one of {config.TRADING_SYMBOLS}")
-        
-        has_position = symbol in self.position_map if symbol else False
-        
-        if action == 'buy' and has_position:
-            errors.append(f"Cannot buy {symbol}: already have an open position. Close first or hold.")
-        
-        if action == 'sell' and has_position:
-            modified_decision['action'] = 'close'
-            action = 'close'
-        
-        if action == 'sell' and not has_position:
-            errors.append(f"Cannot sell {symbol}: no position to sell and shorting is not allowed.")
-        
-        if action == 'close' and not has_position:
-            errors.append(f"Cannot close {symbol}: no open position exists.")
-        
-        
-        if action == 'buy' and config.REQUIRE_STOP_LOSS:
-            if stop_loss is None:
-                errors.append(f"Stop-loss is required for buy orders.")
-            elif symbol:
-                current_price = self._get_current_price(symbol)
-                if current_price and stop_loss >= current_price:
-                    errors.append(
-                        f"Invalid stop-loss for buy: stop-loss ${stop_loss:.2f} must be "
-                        f"below current price ${current_price:.2f}"
-                    )
-        
-        if action == 'sell' and config.REQUIRE_STOP_LOSS:
-            if stop_loss is None:
-                errors.append(f"Stop-loss is required for sell orders.")
-            elif symbol:
-                current_price = self._get_current_price(symbol)
-                if current_price and stop_loss <= current_price:
-                    errors.append(
-                        f"Invalid stop-loss for sell: stop-loss ${stop_loss:.2f} must be "
-                        f"above current price ${current_price:.2f}"
-                    )
-        
-        is_valid = len(errors) == 0
-        return is_valid, errors, modified_decision
-    
-    def _get_current_price(self, symbol: str) -> Optional[float]:
-        if symbol in self.current_prices:
-            return self.current_prices[symbol]
-        if symbol in self.position_map:
-            return self.position_map[symbol].get('current_price')
-        return None
-    
-    def _calculate_existing_exposure(self) -> float:
-        total_exposure = 0.0
-        for pos in self.open_positions:
-            symbol = pos.get('symbol')
-            size = pos.get('size', 0)
-            current_price = pos.get('current_price') or self.current_prices.get(symbol, 0)
-            if size and current_price:
-                total_exposure += size * current_price
-        return total_exposure
+                rr_ratio = effective_reward / effective_risk
+                if rr_ratio < self.MIN_RISK_REWARD_RATIO:
+                    errors.append(f"Fee-Adjusted R:R {rr_ratio:.2f} is too low (Min: {self.MIN_RISK_REWARD_RATIO}). Raw Reward: ${raw_reward:.2f}, Fee Drag: ${fee_drag:.2f}")
+
+            # D. Check Max Risk (The "Ruin" Check)
+            # USES CONFIG CONSTANT NOW
+            standard_size_usd = self.total_equity * config.FIXED_POSITION_SIZE
+            position_size_asset = standard_size_usd / current_price
+
+            # Risk is loss if SL hits
+            total_dollar_risk = position_size_asset * effective_risk
+            risk_pct_of_account = total_dollar_risk / self.total_equity
+
+            if risk_pct_of_account > self.MAX_RISK_PER_TRADE_PCT:
+                errors.append(f"Trade risks {risk_pct_of_account*100:.2f}% of equity (Max allowed: {self.MAX_RISK_PER_TRADE_PCT*100}%). Tighten SL or skip.")
+
+        # 4. SELL/CLOSE - Removed brittle check per peer review.
+        # We trust the engine/database to reject sells if we have no inventory.
+
+        return (len(errors) == 0), errors, decision

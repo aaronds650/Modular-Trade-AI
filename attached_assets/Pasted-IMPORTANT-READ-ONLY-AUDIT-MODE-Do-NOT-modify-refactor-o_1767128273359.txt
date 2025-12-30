@@ -1,0 +1,115 @@
+IMPORTANT: READ-ONLY AUDIT MODE
+
+Do NOT modify, refactor, or auto-fix any code.
+Your task is to scan, reason, and report only.
+
+Context
+
+This app has undergone multiple coordinated upgrades across Phases 1–3. Many changes were applied manually outside of Replit.
+
+The system now includes:
+
+Phase 1.5: Strict schema enforcement (confidence bounds, memory_reference, hold_reason)
+
+Phase 2: Deterministic risk engine
+
+Flat 5% position sizing (config.FIXED_POSITION_SIZE)
+
+Fee-aware R:R floor (≥ 1.5)
+
+Max risk per trade (≤ 2% equity)
+
+Validator enforces math, Engine enforces sizing
+
+Phase 3: Market regime / context awareness
+
+Short-term trend, long-term trend, volatility
+
+Context injected into agent prompts
+
+No strategy hard-coding
+
+Files recently modified manually include (but may not be limited to):
+
+arena/runner.py
+
+arena/paper_trading.py
+
+core/validator.py
+
+arena/market_regime.py
+
+config.py
+
+Your Task
+
+Scan the entire codebase
+
+Imports
+
+Function signatures
+
+Shared constants
+
+Runtime execution paths
+
+Check for runtime errors
+
+Missing imports
+
+Name mismatches
+
+Undefined variables
+
+Incorrect assumptions about data structures
+
+Check for logical inconsistencies
+
+Validator assumptions vs Engine behavior
+
+Equity calculations
+
+SL/TP usage
+
+Position lifecycle correctness
+
+Check that Phase 3 context is actually used
+
+Market regime is computed
+
+Injected into prompts
+
+No dead or unused code paths
+
+Output Requirements
+
+❌ Do NOT change any code
+
+❌ Do NOT suggest refactors unless something is broken
+
+✅ List issues in priority order:
+
+Critical (will crash or misprice trades)
+
+High (logic mismatch, silent risk error)
+
+Medium (edge cases, future bugs)
+
+Low (style, comments, clarity)
+
+For each issue:
+
+File name
+
+Approximate line number
+
+What will happen at runtime
+
+Why it matters
+
+If no issues are found, explicitly state:
+
+“Audit complete: no blocking errors detected. System is safe to proceed to Phase 4.”
+
+You are acting as a senior engineer performing a pre-production audit.
+Be strict, conservative, and precise.
