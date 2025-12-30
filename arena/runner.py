@@ -1,6 +1,6 @@
 """
 Arena Runner - Main orchestrator for the paper trading competition.
-UPDATED: Dec 2025 (Phase 3: Market Regime & Context Awareness)
+UPDATED: Dec 2025 (Phase 4.5: Calibration Feedback & Context Awareness)
 """
 import os
 import json
@@ -448,6 +448,15 @@ class ArenaRunner:
             lines.append("=" * 60)
             lines.append("YOUR TRADING JOURNAL (MEMORY)")
             lines.append("=" * 60)
+
+            # --- PHASE 4.5: CALIBRATION INJECTION ---
+            if account:
+                calibration_msg = self.evaluator.get_calibration_feedback(account)
+                lines.append(f"*** PERFORMANCE COACH FEEDBACK ***")
+                lines.append(calibration_msg)
+                lines.append("-" * 30)
+            # ----------------------------------------
+
             if not memory.get('has_history'):
                 lines.append(memory.get('message', 'STATUS: New Agent. No history.'))
             else:
