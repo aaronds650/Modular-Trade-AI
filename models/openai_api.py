@@ -30,6 +30,9 @@ class OpenAIWrapper:
             response = self.client.chat.completions.create(**params)
             
             content = response.choices[0].message.content
+            if content is None:
+                print("OpenAI API returned empty content")
+                return None
             return self._parse_response(content)
             
         except Exception as e:

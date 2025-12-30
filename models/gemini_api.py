@@ -25,6 +25,9 @@ class GeminiWrapper:
             )
             
             content = response.text
+            if content is None:
+                print("Gemini API returned empty content")
+                return None
             return self._parse_response(content)
             
         except Exception as e:
